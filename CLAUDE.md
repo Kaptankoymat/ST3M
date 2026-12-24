@@ -9,3 +9,4 @@ Statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude ski
 - Model hafızasının kuralı `src/hafiza.mjs` içindedir (3 soru, 10 soru, kalıcı, arşiv). Sayımı kod yapar, skill metnine bırakma.
 - Sahne metni dışarıdan gelir: ekrana yalnız `textContent` ile yaz.
 - Kitap ya da ders notu içeriği ekleme.
+- Uygulama değişince yalnız üzerinde çalışılan sorunun sayfasını güncelle; eski soru sayfalarına dokunma.

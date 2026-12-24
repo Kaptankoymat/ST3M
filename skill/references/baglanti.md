@@ -13,7 +13,7 @@ Araç adları ortama göre değişir. Aşağıda yapılacak iş yazıyor; elinde
 
 `assets/statik-atolyesi.html` dosyasını `index.html` olarak **yeni bir artifact** hâlinde yayınla. Başlık: sorunun kısa adı. Simge: `ruler`. Yetenekler: `{"db": {}, "assets": {}}`. Dosyayı okuma ve değiştirme; 660 KB'lık hazır bir sayfadır. Yayın aracı skill klasörünü okuyamıyorsa dosyayı önce kendi çalışma klasörüne kopyala. Aynı kopyayı sohbetteki sonraki sorularda da kullan.
 
-Eski bir sorunun sayfasına yeni soru yazma. Öğrenci aynı soruda bir şey değiştirmeni isterse o sorunun sayfasında kal.
+Eski soruların sayfaları olduğu gibi kalır: uygulama güncellense bile onları yeniden yayınlama, öğrenciye yeniden gösterme. Öğrenci isterse yalnız istediği sayfayı yenile. Eski bir sorunun sayfasına yeni soru yazma. Öğrenci aynı soruda bir şey değiştirmeni isterse o sorunun sayfasında kal.
 
 ## Bölümleri yaz
 
