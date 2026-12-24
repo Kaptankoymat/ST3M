@@ -43,3 +43,7 @@ AI builds the model, **code computes the numbers** and checks equilibrium separa
 ## Contributing
 
 Found a problem that was modelled wrong, or have an idea? [Open an issue](https://github.com/Kaptankoymat/ST3M/issues). English is fine.
+
+## License
+
+[MIT](LICENSE). 3D rendering uses [three.js](https://threejs.org), also under MIT.

@@ -52,3 +52,7 @@ Kurulan model akılda tutulur, benzer soru gelince yalnız farklar yazılır. Ye
 ## Katkı
 
 Yanlış modellenen bir soru gördüysen ya da fikrin varsa [issue aç](https://github.com/Kaptankoymat/ST3M/issues). Kodla ilgileniyorsan [CONTRIBUTING.md](CONTRIBUTING.md) dosyasından başla.
+
+## Lisans
+
+[MIT](LICENSE). Kullanabilir, değiştirebilir ve paylaşabilirsin; telif satırını koruman yeterli. 3B çizim için [three.js](https://threejs.org) kullanılıyor, o da MIT lisanslı.
