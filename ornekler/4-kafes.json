@@ -215,19 +215,6 @@
   "sol",
   "D"
  ],
- "predict": [
-  {
-   "param": "h",
-   "ask": "BC",
-   "text": "Kafesi yükseltirsen alt çubuk BC'deki kuvvet ne olur?"
-  },
-  {
-   "param": "P",
-   "ask": "FE",
-   "text": "B'deki yük artarsa üst çubuk FE'deki kuvvetin büyüklüğü ne olur?"
-  }
- ],
- "insight": "Kafes yükseldikçe kuvvet kolu uzar, aynı momenti daha küçük çubuk kuvvetleri taşır. Üst çubuklar basıya, alt çubuklar çekmeye çalışır.",
  "groups": {
   "sol": {
    "label": "Kesitin solu (A, B, F)",

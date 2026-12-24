@@ -1,7 +1,7 @@
 // Komut satırı: sahneyi denetler, çözer, iki modeli karşılaştırır ve yayına hazırlar.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { coz, denetle, dogrula, varsayilan, duyarlilik, diyagram } from './motor.mjs'
-import * as O from './ogren.mjs'
+import { coz, denetle, dogrula, varsayilan, diyagram } from './motor.mjs'
+import * as O from './anlat.mjs'
 
 const [, , komut, ...arg] = process.argv
 const oku = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -17,10 +17,7 @@ function incele(f) {
   if (!dogrula(s, r).ok) sorun.push('Bağımsız denge kontrolü tutmadı.')
   sorun.push(...r.uyari)
   if (!s.ask?.length) sorun.push('"ask" boş: sorunun istediği büyüklükleri ekle.')
-  if (!s.question) not.push('"question" yok: soruyu kendi cümlelerinle yaz.')
-  if (!s.given?.length) not.push('"given" yok: öğrenci okuduğun verileri göremez.')
-  if (!s.predict?.length) not.push('"predict" yok: tahmin adımı boş kalır.')
-  if (!Object.values(s.params ?? {}).some(p => typeof p === 'object' && p.min !== undefined)) not.push('Sürgülü "params" yok: Keşfet ve Kendin çöz adımları zayıf kalır.')
+  if (!s.given?.length) not.push('"given" yok: öğrenci okuduğun verileri şekille karşılaştıramaz.')
   const kul = new Set()
   const gez = x => { if (typeof x === 'string') kul.add(x); else if (x && typeof x === 'object') Object.values(x).forEach(gez) }
   for (const k of ['bodies', 'connections', 'loads', 'dims', 'angles', 'scenery', 'diagrams', 'labels']) gez(s[k])
@@ -50,9 +47,8 @@ try {
     console.log(`\nBÜTÜN BİLİNMEYENLER (${b})`)
     for (const u of r.unknowns) console.log(`  ${u.key.padEnd(10)} ${O.etiket(u).padEnd(8)} ${O.sayi(u.value, 3)}`)
     if (!r.belirsiz.length) { console.log('\nÇÖZÜM YOLU'); const T = []; for (const a of O.yol(s, r).adim) { const bil = O.bilinenler(r, T); T.push(a.t); console.log(`  ${O.cisimAdi(s, a.k)}, ${O.denklemAdi(s, a.eq, a.nokta)}:  ${O.yazi(a.t, bil)}   ${a.bulunan.length ? a.bulunan.map(k => O.etiket(r.unknowns.find(u => u.key === k)) + ' = ' + O.sayi(r.scope[k])).join(', ') : '(sonraki denklemle birlikte çözülür)'}`) }
-      const bos = r.denklem - r.unknowns.length; if (bos > 0) console.log(`  Not: ${bos} denklem fazladan; düzeneğin yüklenmeyen bir hareket serbestliği var (ör. kendi ekseninde dönme).`) }
+      const bos = r.denklem - r.unknowns.length; if (bos > 0) console.log(`  Not: ${bos} denklem fazladan: bir parça, yük etkimeyen bir yönde serbest (kendi ekseninde dönme ya da paralel çubuklarla yana kayma). Şekil de böyleyse sorun değil; değilse eksik bir mesnet vardır.`) }
     for (const d of s.diagrams ?? []) { const q = diyagram(s, r, d), m = q.pts.reduce((a, p) => Math.abs(p.M) > Math.abs(a.M) ? p : a); console.log(`\nDİYAGRAM ${d.body}: |M| en büyük ${O.sayi(Math.abs(m.M), 3)}, x = ${O.sayi(m.x, 3)}`) }
-    for (const p of s.predict ?? []) console.log(`\nTAHMİN "${p.text}" → ${duyarlilik(s, p.param, p.ask)}`)
     if (not.length) console.log('\nNOTLAR\n  ' + not.join('\n  '))
     console.log(sorun.length ? '\nSORUN VAR\n  ' + sorun.join('\n  ') : '\nTAMAM: denge sağlanıyor ve çözüm tek. Bu, şeklin doğru okunduğunu kanıtlamaz.')
     process.exitCode = sorun.length ? 1 : 0

@@ -145,19 +145,6 @@
    "comp": "fx"
   }
  ],
- "predict": [
-  {
-   "param": "x",
-   "ask": "B_y",
-   "text": "Tekil yükü B'ye yaklaştırırsan B tepkisi ne olur?"
-  },
-  {
-   "param": "P",
-   "ask": "A_x",
-   "text": "Tekil yük artarsa A'daki yatay tepki ne olur?"
-  }
- ],
- "insight": "Üçgen yükün bileşkesi kirişin ortasında değil, büyük uca yakın olan 2/3 noktasındadır. Moment, kesme kuvvetinin sıfırdan geçtiği yerde en büyüktür.",
  "dims": [
   {
    "from": "A",

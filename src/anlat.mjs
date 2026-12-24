@@ -1,5 +1,5 @@
-// Öğretme mantığı: etiketler, serbest cisim denetimi, denklem terimleri, ipucu ve çözüm yolu.
-import { cismi, etkiler, katsayi, cisimDenklemleri, indirge, dot, add, sub, mul, cross, len } from './motor.mjs'
+// Etiketler, cisim adları, denklem terimleri ve çözüm yolu.
+import { cismi, etkiler, katsayi, cisimDenklemleri, indirge, sub, len } from './motor.mjs'
 
 const AX = ['x', 'y', 'z']
 export const sayi = (x, n = 2) => {
@@ -27,64 +27,12 @@ export const cisimAdi = (s, k) => k === '*' ? 'Tüm düzenek' : s.groups?.[k]?.l
 export function incelenecek(s) {
   if (s.fbd?.length) return s.fbd
   const R = Object.keys(s.bodies).filter(b => cismi(s, b).type === 'rigid')
-  return (R.length ? R : Object.keys(s.bodies)).slice(0, 4)
+  return R.length ? R : Object.keys(s.bodies)
 }
-
-// --- Serbest cisim -------------------------------------------------------
-
-export const TUR = { yok: 'Etkimez', dik: 'Yüzeye dik kuvvet', eksen: 'Boyunca çekme/itme', bilesen: 'x, y, z kuvvetleri', ankastre: 'Kuvvetler + moment', yatak: 'Eksene dik kuvvetler', yuk: 'Etkir' }
-const DOGRU = { pin: 'bilesen', roller: 'dik', link: 'eksen', cable: 'eksen', rope: 'eksen', fixed: 'ankastre', bearing: 'yatak', force: 'yuk', moment: 'yuk' }
-
-/** Öğrencinin karar vereceği satırlar: cisme etkiyenler ve birkaç etkimeyen. */
-export function satirlar(s, r, k) {
-  const E = etkiler(r, parca(s, k)), seen = new Map()
-  for (const e of E) { const id = e.known ? e.key : e.con.id; if (!seen.has(id)) seen.set(id, []); seen.get(id).push(e) }
-  const all = [...s.connections.map(c => ({ id: c.id, con: c })), ...r.knowns.map(l => ({ id: l.id, load: l.load }))]
-  const rows = all.map(x => ({ ...x, ad: ad(x.con ?? x.load), et: seen.get(x.id) ?? [], dogru: seen.has(x.id) ? (x.con ? DOGRU[x.con.type] : 'yuk') : 'yok', yuk: !x.con || x.con.type === 'force' || x.con.type === 'moment' }))
-  const var_ = rows.filter(x => x.et.length), yok = rows.filter(x => !x.et.length)
-  // Çeldiriciler: önce aynı cisme değmeyen ama yakın olanlar
-  return rows.filter(x => var_.includes(x) || yok.slice(0, 3).includes(x))
-}
-export const secenekler = (s, x) => x.yuk ? ['yok', 'yuk'] : ['yok', 'dik', 'eksen', 'bilesen', ...(s.dim === 3 ? ['yatak'] : []), 'ankastre']
-
-const toplam = es => es.reduce((a, e) => ({ F: e.t.F ? add(a.F, mul(e.t.F, e.value)) : a.F, M: add(a.M, add(e.t.F ? cross(e.t.r, mul(e.t.F, e.value)) : [0, 0, 0], e.t.M ? mul(e.t.M, e.value) : [0, 0, 0])) }), { F: [0, 0, 0], M: [0, 0, 0] })
-
-/** Seçimleri denetler. "kayma": eksik bırakılan etkinin cisimde yarattığı gerçek dengesizlik. */
-export function serbestCisimDenetle(s, r, k, secim) {
-  const mesaj = [], O = [0, 0, 0]
-  let F = O, M = O, olcek = 1e-9
-  for (const x of satirlar(s, r, k)) {
-    const c = secim[x.id]
-    for (const e of x.et) if (e.t.F) olcek = Math.max(olcek, Math.abs(e.value) * len(e.t.F))
-    if (c === x.dogru) continue
-    const T = toplam(x.et)
-    let var_ = O, momVar = false
-    const up = s.dim === 3 && (s.up ?? 'z') === 'z' ? [0, 0, 1] : [0, 1, 0]
-    if (c === 'bilesen' || c === 'ankastre' || c === 'yatak') { var_ = T.F; momVar = c === 'ankastre' }
-    else if (c === 'dik') var_ = mul(up, dot(T.F, up))
-    else if (c === 'eksen') var_ = x.con?.type === 'pin' || x.con?.type === 'fixed' ? [0, 0, 0] : T.F
-    const eksik = sub(T.F, var_), at = x.et.find(e => e.t.r)?.t.r ?? O
-    F = sub(F, eksik)
-    M = sub(M, cross(at, eksik))
-    if (!momVar) for (const e of x.et) if (e.t.M) M = sub(M, mul(e.t.M, e.value))
-    mesaj.push({ id: x.id, metin: neden(s, x, c) })
-  }
-  const boy = Math.max(1e-9, ...Object.values(r.P).map(p => len(p)))
-  const f = len(F) > olcek * 1e-3 ? F : null, m = len(M) > olcek * boy * 1e-3 ? M : null
-  return { ok: !mesaj.length, mesaj, kayma: f || m ? { F: f, M: m } : null }
-}
-function neden(s, x, c) {
-  if (c === undefined || c === '') return `${x.ad}: henüz seçmedin.`
-  if (x.dogru === 'yok') return `${x.ad} bu cisme dokunmuyor. Yalnız bu parçaya değen etkileri çiz.`
-  if (c === 'yok') return x.yuk ? `${x.ad} doğrudan bu cisme etkiyor, unutma.` : `${x.ad} bu cisme değiyor. Onu kaldırdığında yerine bir kuvvet koymalısın.`
-  const t = x.con.type
-  if (t === 'pin') return c === 'ankastre' ? `${x.ad} dönmeye izin verir, o yüzden moment taşıyamaz.` : `${x.ad} cismin hiçbir yöne kaymasına izin vermez. Yönü baştan bilinmez, bileşenlerle çizilir.`
-  if (t === 'roller') return c === 'eksen' ? `${x.ad} bir çubuk değil, yüzeye yaslanan bir temas. Kuvvet yüzeye dik gelir.` : `${x.ad} yüzey boyunca serbestçe kayar. O yönde kuvvet uygulayamaz, moment de taşıyamaz.`
-  if (t === 'cable' || t === 'rope') return `${x.ad} yalnız çekebilir, o da kendi doğrultusunda.`
-  if (t === 'link') return `${x.ad} iki ucundan mafsallı ve üzerinde yük yok. Kuvvet iki ucu birleştiren doğru boyunca olmak zorunda.`
-  if (t === 'fixed') return `${x.ad} hem kaymayı hem dönmeyi engeller. Dönmeyi engelleyen şey moment.`
-  if (t === 'bearing') return `${x.ad} mile yalnız eksenine dik yönlerde kuvvet uygular.`
-  return `${x.ad}: tekrar düşün.`
+/** Ekranda seçilebilecek her şey: önce asıl cisimler, sonra gruplar, en sonda bütün düzenek. */
+export function secilebilir(s) {
+  const b = Object.keys(s.bodies)
+  return [...new Set([...incelenecek(s), ...Object.keys(s.groups ?? {}), ...b, ...(b.length > 1 ? ['*'] : [])])]
 }
 
 // --- Denklemler ----------------------------------------------------------
@@ -197,13 +145,4 @@ export function yazi(t, bil = {}) {
   }
   if (Math.abs(K) > 1e-9) p.push(`${K < 0 ? '− ' : p.length ? '+ ' : ''}${sayi(Math.abs(K))}`)
   return p.join(' ') + ' = 0'
-}
-
-/** Türkçe ve İngilizce sayı yazımı: 4.905 / 4905 / 4.905,0 / −12,5 N */
-export function sayiOku(t) {
-  const m = String(t).trim().replace(/[−–]/g, '-').replace(/[^\d.,\-eE+]+.*$/, '')
-  if (!/\d/.test(m)) return []
-  const vir = m.includes(','), nok = m.includes('.')
-  const c = vir && nok ? (m.lastIndexOf(',') > m.lastIndexOf('.') ? [m.replace(/\./g, '').replace(',', '.')] : [m.replace(/,/g, '')]) : vir ? [m.replace(',', '.')] : /^-?\d{1,3}(\.\d{3})+$/.test(m) ? [m, m.replace(/\./g, '')] : [m]
-  return c.map(Number).filter(Number.isFinite)
 }

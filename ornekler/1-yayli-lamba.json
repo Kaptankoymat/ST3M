@@ -170,23 +170,6 @@
    "unit": "m"
   }
  ],
- "goal": [
-  "AC.T",
-  "AB.T"
- ],
- "predict": [
-  {
-   "param": "a",
-   "ask": "T_AC",
-   "text": "Kablo dikleşirse (açı büyürse) içindeki gerilme ne olur?"
-  },
-  {
-   "param": "m",
-   "ask": "AC kablosunun boyu",
-   "text": "Daha ağır bir lamba takarsan gereken AC boyu ne olur?"
-  }
- ],
- "insight": "Ağırlığı yalnız AC'nin düşey bileşeni taşır. Yay yatay olduğu için düşeyde yardım edemez, o sadece AC'nin yatay çekişini dengeler.",
  "dims": [
   {
    "from": [

@@ -1,71 +1,54 @@
-"""Gerçek tarayıcıda baştan sona kullanım: python3 tests/tarayici.py [ekran-goruntusu-klasoru]"""
-import asyncio, os, sys
+"""Gerçek tarayıcıda gerçek fareyle: python3 tests/tarayici.py [ekran-goruntusu-klasoru]"""
+import asyncio, math, os, sys
 from playwright.async_api import async_playwright
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = 'file://' + KOK + '/dist/statik-atolyesi.html'
 CIK = sys.argv[1] if len(sys.argv) > 1 else None
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        pg = await b.new_page(viewport={'width': 1366, 'height': 820}); hata = []
-        pg.on('pageerror', lambda e: hata.append(str(e)))
+        g = await b.new_page(viewport={'width': 1366, 'height': 820}); hata = []
+        g.on('pageerror', lambda e: hata.append(str(e)))
+        await g.goto('file://' + KOK + '/dist/statik-atolyesi.html', wait_until='domcontentloaded')
+        durum = lambda: g.evaluate('__statik.durum()')
         async def cek(ad):
-            if CIK: await pg.wait_for_timeout(120); await pg.screenshot(path=f'{CIK}/{ad}.png')
-        await pg.goto(URL, wait_until='domcontentloaded')
-        adim = lambda t: pg.click(f'#adimlar button:has-text("{t}")')
-        ids = await pg.eval_on_selector_all('#sahne option', 'o=>o.map(x=>x.value)')
-        for n, i in enumerate(ids, 1):
-            await pg.select_option('#sahne', i); await cek(f'{n}-1')
-            for f in await pg.query_selector_all('#panel fieldset'): await (await f.query_selector('button')).click() if False else None
-            for k in range(await pg.locator('#panel fieldset').count()): await pg.locator('#panel fieldset').nth(k).locator('button').first.click()
-            # Serbest cisim: önce hepsini "etkimez" seç, sonra doğrusunu bul
-            await adim('Serbest cisim'); tur = 0
-            while True:
-                sel = pg.locator('#panel select'); m = await sel.count()
-                for k in range(m): await sel.nth(k).select_option('yok')
-                await pg.click('#panel .ana')
-                if tur == 0: await pg.wait_for_timeout(850); await cek(f'{n}-2a')
-                for k in range(m):
-                    for o in await sel.nth(k).locator('option').evaluate_all('o=>o.map(x=>x.value).filter(Boolean)'):
-                        await sel.nth(k).select_option(o); await pg.click('#panel .ana')
-                        if not await pg.locator('#panel .satir').nth(k).locator('p').count(): break
-                assert await pg.locator('#panel .iyi').count(), f'{i}: serbest cisim tamamlanamadı'
-                if tur == 0: await cek(f'{n}-2b')
-                t = await pg.inner_text('#panel .ana'); await pg.click('#panel .ana'); tur += 1
-                if t.startswith('Denklem'): break
-            # Denklem: ipucunu izleyerek hedefe ulaş
-            for tur in range(12):
-                if await pg.locator('#panel .iyi').count(): break
-                await pg.click('text=İpucu ver'); ip = await pg.locator('.ipucu').evaluate('e=>[...e.childNodes].map(n=>n.nodeName=="SUB"?"_"+n.textContent:n.textContent).join("")')
-                parca, d = ip.split(' yaz.')[0].rsplit(' için ', 1)
-                c = pg.locator('#panel .cip').first.locator('button')
-                if await pg.locator('h2:has-text("Hangi parça?")').count(): await c.filter(has_text=parca).first.click()
-                eq = pg.locator('#panel .cip').last.locator('button'); ts = await eq.evaluate_all('b=>b.map(e=>[...e.querySelector("span").childNodes].map(n=>n.nodeName=="SUB"?"_"+n.textContent:n.textContent).join(""))')
-                await eq.nth(ts.index(d)).click()
-                T = pg.locator('#panel .terim')
-                for k in range(await T.count()): await T.nth(k).locator('button').nth(1).click()
-                await pg.click('text=Denklemi yaz')
-                if tur == 0: await cek(f'{n}-3a')
-                for v in (0, 2):
-                    if not await T.count(): break
-                    for k in range(await T.count()):
-                        if await T.nth(k).locator('p').count(): await T.nth(k).locator('button').nth(v).click()
-                    await pg.click('text=Denklemi yaz')
-            assert await pg.locator('#panel .iyi').count(), f'{i}: denklemler hedefe ulaşmadı'
-            await cek(f'{n}-3b')
-            await adim('Keşfet'); await cek(f'{n}-4')
-            for r in await pg.query_selector_all('#panel input[type=range]'):
-                for y in ('min', 'max'): await r.evaluate(f'e=>{{e.value=e.{y};e.oninput({{target:e}})}}')
-                assert await pg.locator('#uyari').is_hidden(), f'{i}: sürgü ucunda ' + await pg.inner_text('#uyari')
-                await pg.click('text=Başa al') if False else None
+            if CIK: await g.wait_for_timeout(80); await g.screenshot(path=f'{CIK}/{ad}.png')
+        async def tut(pencere, tip, kimlik, dx, dy, birak=True):
+            t = next(x for x in await g.evaluate(f'__statik.{pencere}.tutamaklar()') if x['tip'] == tip and x['id'] == kimlik)
+            k = await g.locator(f'#{pencere} canvas').bounding_box(); x, y = k['x'] + t['xy'][0], k['y'] + t['xy'][1]
+            await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x + dx / 2, y + dy / 2); await g.wait_for_timeout(40); await g.mouse.move(x + dx, y + dy); await g.wait_for_timeout(60)
+            if birak: await g.mouse.up(); await g.wait_for_timeout(40)
+        yakin = lambda a, b, t=.02: abs(a - b) <= t * max(1, abs(b))
+        # Her örnekte her parça açılabilmeli, sürgü uçları hata vermemeli
+        for i in await g.eval_on_selector_all('#sahne option', 'o=>o.map(x=>x.value)'):
+            await g.select_option('#sahne', i); assert not (await durum())['uyari'], i
+            for k in range(await g.locator('#cipler button:visible').count()): await g.locator('#cipler button').nth(k).click(); assert await g.locator('#tablo li').count(), i
+            for r in await g.query_selector_all('.surgu input'):
+                for u in ('min', 'max'): await r.evaluate(f'e=>{{e.value=e.{u};e.oninput({{target:e}})}}'); assert not (await durum())['uyari'], (i, u)
                 await r.evaluate('e=>{e.value=e.defaultValue;e.oninput({target:e})}')
-            if await pg.locator('#kesit').count() and await pg.locator('#alt').is_visible(): await pg.locator('#kesit').evaluate('e=>{e.value=e.max*.45;e.oninput({target:e})}'); await cek(f'{n}-4k')
-            # Kendin çöz: yanlış, sonra çözümü göster, sonra doğru cevap
-            await adim('Kendin çöz'); I = pg.locator('.cevap input')
-            for k in range(await I.count()): await I.nth(k).fill('1')
-            await pg.click('text=Kontrol et'); assert await pg.locator('.cevap.yanlis').count()
-            await pg.click('text=Çözümü göster'); await cek(f'{n}-5')
+        # Kiriş: yükü yukarı uzat, tepkiler dengede kalmalı
+        await g.select_option('#sahne', 'balkon-kirisi'); once = (await durum())['cevap']
+        await tut('sis', 'uc', 'P', 0, -40); c = (await durum())['cevap']; dP = c['A.fy'] + c['B.N'] - 17
+        assert dP > .5 and yakin(c['A.fx'], 0), c; assert yakin(c['B.N'], 9.6667 + dP * 2 / 6)
+        # Aynı oku yatır: A'da yatay tepki doğmalı
+        await tut('sis', 'uc', 'P', -90, 60, False); await cek('kiris-cekme'); await g.mouse.up(); c = (await durum())['cevap']; assert c['A.fx'] < -.5, c
+        # Kaydır: B'ye yaklaşınca B tepkisi artmalı
+        await g.click('#basaal'); assert (await durum())['cevap'] == once
+        await tut('sis', 'nokta', 'C', 120, 0); c = (await durum())['cevap']; assert c['B.N'] > once['B.N'] + .5 and yakin(c['A.fy'] + c['B.N'], 17), c
+        await g.click('#basaal'); await tut('sis', 'yayili', 'Q', 0, 30); c = (await durum())['cevap']; assert c['A.fy'] + c['B.N'] < 16.5, c
+        await g.click('#diy'); await g.locator('#kesit').evaluate('e=>{e.value=e.max*.45;e.oninput({target:e})}'); await cek('kiris-diyagram'); await g.click('#diy')
+        # Serbest cisim penceresinden de çekilebilmeli; iki pencere aynı sonucu göstermeli
+        await g.select_option('#sahne', 'atolye-vinci'); once = (await durum())['cevap']; await tut('sc', 'uc', 'W', 0, 50); c = (await durum())['cevap']
+        assert c['AB.T'] < once['AB.T'] * 1.1 and yakin(c['AB.T'] / once['AB.T'], c['D.fy'] / once['D.fy']), c; await cek('vinc-cekme')
+        # Modelde direğe tıkla: serbest cisim ona geçmeli
+        await g.click('#basaal'); k = await g.locator('#sis canvas').bounding_box(); n = [await g.locator('#sis .nok', has_text=x).bounding_box() for x in 'BD']; await g.mouse.click(n[1]['x'] + n[1]['width'] / 2 + 16, (n[0]['y'] + n[1]['y']) / 2 - 9); assert (await durum())['secili'] == 'direk', await durum(); await cek('vinc-direk')
+        # Denge kurulamayan yönde ok son dengeli hâlinde kalmalı
+        await g.select_option('#sahne', 'yayli-lamba'); await tut('sis', 'uc', 'W', 0, -190); assert 'kurulamıyor' in ((await durum())['uyari'] or ''), await durum(); await g.click('#basaal') if await g.locator('#basaal').is_visible() else None
+        await tut('sis', 'uc', 'W', 0, 60); assert await g.locator('output.elle').count() == 1; await cek('lamba-cekme')
+        # 3B: ok kendi doğrultusunda uzar; döndürünce iki pencere birlikte döner
+        await g.select_option('#sahne', 'anten-diregi'); once = (await durum())['cevap']; await tut('sis', 'uc', 'F', -40, -8); c = (await durum())['cevap']; assert c['BC.T'] > once['BC.T'] * 1.1 and yakin(c['BC.T'], c['BD.T']), c
+        await tut('sis', 'uc', 'F', 190, 38); assert 'gevşer' in ((await durum())['uyari'] or ''), await durum(); await cek('direk-gevsek'); await g.click('#basaal'); assert not (await durum())['uyari']
+        await g.mouse.move(k['x'] + 40, k['y'] + 60); await g.mouse.down(); await g.mouse.move(k['x'] + 160, k['y'] + 90, steps=4); await g.mouse.up(); await cek('direk-donmus')
+        await g.set_viewport_size({'width': 390, 'height': 844}); await g.select_option('#sahne', 'atolye-vinci'); await cek('telefon'); assert await g.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not hata, hata
-        # Yazım biçimleri
-        await b.close(); print('Tarayıcı testi tamam:', len(ids), 'örnek, sayfa hatası yok')
+        await b.close(); print('Tarayıcı testi tamam')
 asyncio.run(main())

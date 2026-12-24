@@ -274,18 +274,5 @@
   "boyaci",
   "sepet"
  ],
- "predict": [
-  {
-   "param": "s",
-   "ask": "N",
-   "text": "Sepet ağırlaşırsa boyacının sepete bastığı kuvvet ne olur?"
-  },
-  {
-   "param": "m",
-   "ask": "T",
-   "text": "Boyacı ağırlaşırsa ipi çekmesi gereken kuvvet ne olur?"
-  }
- ],
- "insight": "Boyacı ile sepeti tek cisim gibi düşün: ikisini birlikte iki ip kolu taşır. Bu yüzden toplam ağırlığın yarısı kadar çekmek yeter.",
  "labels": []
 }

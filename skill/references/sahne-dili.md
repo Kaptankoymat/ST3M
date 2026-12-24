@@ -2,7 +2,7 @@
 
 Sahne tek bir JSON nesnesidir. Sayı beklenen her yere sayı ya da ifade yazılabilir: `"L*cos(a)"`. İfadelerde `+ - * / ^`, parantez, `sin cos tan asin acos atan atan2 sqrt abs min max pi` ve `g` (9,81) kullanılır. **Açılar derecedir.**
 
-İçindekiler: [Eksenler](#eksenler-ve-birimler) · [Noktalar ve cisimler](#noktalar-ve-cisimler) · [Bağlantılar](#bağlantılar-bilinmeyenler) · [Yükler](#yükler-bilinenler) · [Sorulanlar](#sorulanlar) · [Sürgüler](#sürgüler-ve-aranan-geometri) · [Öğretme alanları](#öğretme-alanları) · [Çizim](#çizim) · [Kalıplar](#sık-kalıplar) · [Örnek](#küçük-örnek)
+İçindekiler: [Eksenler](#eksenler-ve-birimler) · [Noktalar ve cisimler](#noktalar-ve-cisimler) · [Bağlantılar](#bağlantılar-bilinmeyenler) · [Yükler](#yükler-bilinenler) · [Sorulanlar](#sorulanlar) · [Sürgüler](#sürgüler-ve-aranan-geometri) · [Serbest cisim ve metin](#serbest-cisim-ve-metin) · [Çizim](#çizim) · [Kalıplar](#sık-kalıplar) · [Örnek](#küçük-örnek)
 
 ## Eksenler ve birimler
 
@@ -42,7 +42,7 @@ Her birinin benzersiz `id`si var (harf, rakam, `_`). Bulunan kuvvet **`a` cismin
 
 Ek alanlar: `name` (öğrencinin göreceği ad: "C mafsalı"), `label` (kuvvet simgesi: "F_AB"), `spring: true` (yay çizer), `look: "piston"` (silindir çizer), `side: [1, 0]` (zeminden cisme bakan yön; duvara bağlı mesnetlerde yaz), `bothSides: true` (roller iki yönde de tutabiliyorsa).
 
-`name` mesnedin tipini söyleyebilir ama hangi kuvvetleri verdiğini söylemesin; onu öğrenci bulacak.
+`name` serbest cisim listesinde kuvvetin yanında görünür: hangi kuvvetin hangi parçanın yerine geldiğini o söyler.
 
 ## Yükler (bilinenler)
 
@@ -54,7 +54,8 @@ Ek alanlar: `name` (öğrencinin göreceği ad: "C mafsalı"), `label` (kuvvet s
 
 - Yayılı yük `from` ucunda `w0`, `to` ucunda `w1` şiddetindedir, arası doğrusaldır. Parabolik yükü parçalara böl ya da bileşkesini yaz.
 - 3B'de `moment` vektördür: `[0, 200, 0]`. Saat yönündeki 2B moment eksidir.
-- `hang: true`: ok noktadan aşağı sarkar.
+- `hang: true`: ok noktadan dışarı doğru çizilir. Asılı ağırlıklarda kullan.
+- Tekil ve yayılı yükleri öğrenci ucundan tutup çeker. Yükün noktası hiçbir bağlantıda ve `shape` içinde kullanılmıyorsa parça boyunca da kaydırabilir; bu yüzden kiriş üstündeki yüke ayrı bir nokta ver.
 
 ## Sorulanlar
 
@@ -62,7 +63,7 @@ Ek alanlar: `name` (öğrencinin göreceği ad: "C mafsalı"), `label` (kuvvet s
 "ask": [{"name": "F_AB", "of": "AB", "comp": "T"}, {"name": "AC boyu", "expr": "d/cos(a)", "unit": "m"}]
 ```
 
-İfadelerde `AB.T`, `C.fx`, `C.mag` gibi sonuçlar ve `A.x` gibi koordinatlar da geçebilir. `goal` (isteğe bağlı): Denklem adımında bulunacak bilinmeyenler, `["AB.T"]`. Yazılmazsa `ask`ten çıkar.
+İfadelerde `AB.T`, `C.fx`, `C.mag` gibi sonuçlar ve `A.x` gibi koordinatlar da geçebilir.
 
 ## Sürgüler ve aranan geometri
 
@@ -80,13 +81,12 @@ Geometri bilinmiyorsa (sarkma, yay uzaması) koşul yaz:
 
 `limits` (isteğe bağlı): `[{"expr": "L-x", "message": "Yük kirişin dışında."}]` ifadesi eksiye düşerse sahne geçersizdir.
 
-## Öğretme alanları
+## Serbest cisim ve metin
 
-- `title`, `question`, `given: []`, `assumptions: []`, `insight`
-- `fbd`: Serbest cisim adımında sırayla incelenecek cisim ya da grup adları (`"*"` tüm düzenek). En öğretici iki üç tanesini seç.
-- `groups`: birlikte ayrılacak cisimler. Kafeste kesim yöntemi böyle kurulur: `{"sol": {"label": "Kesitin solu (A, B, F)", "bodies": ["A", "B", "F"]}}`. "Tüm düzenek" kendiliğinden vardır.
-- `predict`: `[{"param": "b", "ask": "F_AB", "text": "Silindiri uzağa bağlarsan kuvveti ne olur?"}]`. `param` sürgülü bir parametre, `ask` sorulan bir ad olmalı. Büyüklüğün artıp azaldığını kod bulur.
-- `diagrams`: `[{"body": "kiris", "from": "A", "to": "B"}]`. Yalnız 2B ve düz eksenli cisim. O cisimdeki dış momentlere `at` yaz.
+- `title`, `given: []`, `assumptions: []`. `question` isteğe bağlı; yazarsan kendi cümlelerinle, bir cümle.
+- `fbd`: sağ pencerede önce gösterilecek cisim ya da grup adları. İlk yazılan açılışta seçilidir. Yazılmazsa rijit cisimler sırayla gelir. Bütün cisimler ve "Tüm düzenek" zaten seçilebilir.
+- `groups`: birlikte ayrılacak cisimler. Kafeste kesim yöntemi böyle kurulur: `{"sol": {"label": "Kesitin solu (A, B, F)", "bodies": ["A", "B", "F"]}}`.
+- `diagrams`: `[{"body": "kiris", "from": "A", "to": "B"}]` kesme ve moment diyagramı düğmesini açar. Yalnız soru istiyorsa, 2B'de ve düz eksenli cisimde. O cisimdeki dış momentlere `at` yaz.
 
 ## Çizim
 
@@ -105,6 +105,7 @@ Cismin `shape` listesi onunla birlikte hareket eder; `scenery` listesi sabit çe
 
 `c` renk: `steel navy light orange teal wood red blue green concrete white black yellow` ya da `"#rrggbb"`. `shape` yazılmazsa cisim noktalarını birleştiren çubuklarla çizilir. Mesnetler, kablolar, `link` çubukları ve kuvvet okları kendiliğinden çizilir; onları `shape` olarak tekrar çizme.
 
+- 2B sahnede de `shape` koordinatına üçüncü bir sayı yazabilirsin: `[1, 2, 0.15]` parçayı öne alır. Birbirine bağlanmadan geçen çubukları böyle ayır.
 - `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Uzunluğu kod yazar; `offset` ekran ölçeğindedir, 0,5 ile 1,5 arası iyi durur. 3B'de sahne eksenlerinde üç bileşen yaz: `[0, 0, -0.8]`.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` ve `to`: yön ya da nokta.
 - 3B sahne +x ve +z tarafından, hafif sağdan görünür; öğrenci döndürebilir.
@@ -119,6 +120,7 @@ Cismin `shape` listesi onunla birlikte hareket eder; `scenery` listesi sabit çe
 - **Hareketli makara:** makara `particle` ya da `rigid`; aynı `rope` onu iki kez yukarı çeker.
 - **İnsan ve sepet:** ikisi ayrı cisim, aralarında `roller` (temas).
 - **Bir noktadaki iç kuvvetler (N, V, M):** cismi o noktada ikiye böl, `fixed` ile bağla. Diyagram için bölmeye gerek yok.
+- **Aranan yük** ("dengeleyen kütleyi bul"): `force` bağlantısı yap, kütleyi `ask` içinde `"expr": "L.F/g"` ile iste.
 - **Pürüzsüz duvar:** `roller`, `normal` duvardan dışarı.
 - **3B menteşe ya da yatak çiftleri:** yalnız sorunun izin verdiği tepkileri koy, yoksa sistem belirsiz olur.
 
@@ -126,15 +128,12 @@ Cismin `shape` listesi onunla birlikte hareket eder; `scenery` listesi sabit çe
 
 ```json
 {"v": 1, "id": "tabela", "title": "Kablolu tabela", "dim": 2, "units": {"force": "N", "length": "m"},
- "question": "Duvara mafsallı 2 m'lik kol ucunda 12 kg'lık tabela taşıyor; ucu duvara bir kabloyla bağlı. Kablo gerilmesini bul.",
  "given": ["Kol 2 m", "Tabela 12 kg, B ucunda", "Kablo yatayla 40°"], "assumptions": ["Kolun ağırlığı yok"],
- "params": {"m": {"label": "Tabelanın kütlesi", "unit": "kg", "value": 12, "min": 2, "max": 40, "step": 1}, "a": {"label": "Kablo açısı", "unit": "°", "value": 40, "min": 15, "max": 70, "step": 1}},
+ "params": {"m": 12, "a": {"label": "Kablo açısı", "unit": "°", "value": 40, "min": 15, "max": 70, "step": 1}},
  "points": {"A": [0, 0], "B": [2, 0], "C": [0, "2*tan(a)"]},
  "bodies": {"kol": {"type": "rigid", "label": "Kol", "shape": [{"bar": ["A", "B"], "w": 0.08}, {"plate": [[1.4, -0.2], [2, -0.2], [2, -0.7], [1.4, -0.7]], "w": 0.04, "c": "green"}]}},
  "connections": [{"id": "A", "type": "pin", "at": "A", "a": "kol", "name": "A mafsalı", "side": [1, 0]}, {"id": "BC", "type": "cable", "from": "B", "to": "C", "a": "kol", "name": "BC kablosu", "label": "T_BC"}],
  "loads": [{"id": "W", "name": "Tabelanın ağırlığı", "label": "W", "body": "kol", "at": "B", "force": [0, "-m*g"], "hang": true}],
  "ask": [{"name": "T_BC", "of": "BC", "comp": "T"}, {"name": "A_x", "of": "A", "comp": "fx"}],
- "angles": [{"at": "B", "from": [-1, 0], "to": "C"}], "dims": [{"from": "A", "to": "B", "offset": [0, -1.4]}],
- "predict": [{"param": "a", "ask": "T_BC", "text": "Kablo dikleşirse gerilme ne olur?"}],
- "insight": "Kablo yatıklaştıkça tabelayı taşıyan düşey bileşeni küçülür, aynı ağırlık için daha çok gerilir."}
+ "angles": [{"at": "B", "from": [-1, 0], "to": "C"}], "dims": [{"from": "A", "to": "B", "offset": [0, -1.4]}]}
 ```

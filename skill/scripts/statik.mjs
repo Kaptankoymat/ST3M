@@ -197,10 +197,6 @@ function denetle(s) {
     need(!Object.hasOwn(s.bodies, k), `${k} hem cisim hem grup adı.`);
   }
   for (const f of s.fbd ?? []) need(f === "*" || Object.hasOwn(s.bodies, f) || Object.hasOwn(s.groups ?? {}, f), `"fbd" içindeki "${f}" tanımlı değil.`);
-  for (const q of s.predict ?? []) {
-    need(Object.hasOwn(s.params ?? {}, q.param), `Tahmin sorusundaki "${q.param}" parametresi yok.`);
-    need((s.ask ?? []).some((a) => a.name === q.ask), `Tahmin sorusundaki "${q.ask}" sorulanlar arasında yok.`);
-  }
   for (const d of s.diagrams ?? []) {
     need(s.dim === 2, "N-V-M diyagramı yalnız 2B sahnelerde var.");
     body(d.body, "Diyagram", false);
@@ -482,16 +478,8 @@ function diyagram(s, r, d) {
   }
   return { L, pts, at };
 }
-function duyarlilik(s, param, name, vals = varsayilan(s)) {
-  const p = s.params[param], lo = p.min ?? 0, hi = p.max ?? vals[param] * 2;
-  const say = (x) => Math.abs(coz(s, { ...vals, [param]: x }).cevap.find((q) => q.name === name).value);
-  const v = vals[param], h = (hi - lo) * 0.12;
-  const b = Math.min(hi, v + h), a = b > v ? v : Math.max(lo, v - h);
-  const f0 = say(a), f1 = say(b > v ? b : v), t = Math.max(Math.abs(f0), Math.abs(f1), 1e-9);
-  return Math.abs(f1 - f0) < t * 1e-4 ? "değişmez" : f1 > f0 ? "artar" : "azalır";
-}
 
-// src/ogren.mjs
+// src/anlat.mjs
 var AX2 = ["x", "y", "z"];
 var sayi = (x, n = 2) => {
   const a = Math.abs(x);
@@ -514,7 +502,7 @@ var cisimAdi = (s, k) => k === "*" ? "Tüm düzenek" : s.groups?.[k]?.label ?? c
 function incelenecek(s) {
   if (s.fbd?.length) return s.fbd;
   const R = Object.keys(s.bodies).filter((b) => cismi(s, b).type === "rigid");
-  return (R.length ? R : Object.keys(s.bodies)).slice(0, 4);
+  return R.length ? R : Object.keys(s.bodies);
 }
 var denklemAdi = (s, eq, nokta) => eq.k === "F" ? `ΣF_${AX2[eq.i]}` : `ΣM_${nokta ?? "O"}${s.dim === 3 ? "," + AX2[eq.i] : ""}`;
 function terimler(s, r, k, eq) {
@@ -655,10 +643,7 @@ function incele(f) {
   if (!dogrula(s, r).ok) sorun.push("Bağımsız denge kontrolü tutmadı.");
   sorun.push(...r.uyari);
   if (!s.ask?.length) sorun.push('"ask" boş: sorunun istediği büyüklükleri ekle.');
-  if (!s.question) not.push('"question" yok: soruyu kendi cümlelerinle yaz.');
-  if (!s.given?.length) not.push('"given" yok: öğrenci okuduğun verileri göremez.');
-  if (!s.predict?.length) not.push('"predict" yok: tahmin adımı boş kalır.');
-  if (!Object.values(s.params ?? {}).some((p) => typeof p === "object" && p.min !== void 0)) not.push('Sürgülü "params" yok: Keşfet ve Kendin çöz adımları zayıf kalır.');
+  if (!s.given?.length) not.push('"given" yok: öğrenci okuduğun verileri şekille karşılaştıramaz.');
   const kul = /* @__PURE__ */ new Set();
   const gez = (x) => {
     if (typeof x === "string") kul.add(x);
@@ -706,15 +691,13 @@ BÜTÜN BİLİNMEYENLER (${b})`);
         console.log(`  ${cisimAdi(s, a.k)}, ${denklemAdi(s, a.eq, a.nokta)}:  ${yazi(a.t, bil)}   ${a.bulunan.length ? a.bulunan.map((k) => etiket(r.unknowns.find((u) => u.key === k)) + " = " + sayi(r.scope[k])).join(", ") : "(sonraki denklemle birlikte çözülür)"}`);
       }
       const bos = r.denklem - r.unknowns.length;
-      if (bos > 0) console.log(`  Not: ${bos} denklem fazladan; düzeneğin yüklenmeyen bir hareket serbestliği var (ör. kendi ekseninde dönme).`);
+      if (bos > 0) console.log(`  Not: ${bos} denklem fazladan: bir parça, yük etkimeyen bir yönde serbest (kendi ekseninde dönme ya da paralel çubuklarla yana kayma). Şekil de böyleyse sorun değil; değilse eksik bir mesnet vardır.`);
     }
     for (const d of s.diagrams ?? []) {
       const q = diyagram(s, r, d), m = q.pts.reduce((a, p) => Math.abs(p.M) > Math.abs(a.M) ? p : a);
       console.log(`
 DİYAGRAM ${d.body}: |M| en büyük ${sayi(Math.abs(m.M), 3)}, x = ${sayi(m.x, 3)}`);
     }
-    for (const p of s.predict ?? []) console.log(`
-TAHMİN "${p.text}" → ${duyarlilik(s, p.param, p.ask)}`);
     if (not.length) console.log("\nNOTLAR\n  " + not.join("\n  "));
     console.log(sorun.length ? "\nSORUN VAR\n  " + sorun.join("\n  ") : "\nTAMAM: denge sağlanıyor ve çözüm tek. Bu, şeklin doğru okunduğunu kanıtlamaz.");
     process.exitCode = sorun.length ? 1 : 0;

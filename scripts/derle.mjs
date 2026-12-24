@@ -12,9 +12,9 @@ const sanal = { name: 'sanal', setup(b) {
 } }
 const ortak = { bundle: true, write: false, charset: 'utf8', format: 'iife', target: 'es2022', absWorkingDir: process.cwd() }
 const three = (await esbuild.build({ ...ortak, minify: true, stdin: { resolveDir: process.cwd(), contents: `
-import {OrthographicCamera,Scene,Group,WebGLRenderer,HemisphereLight,DirectionalLight,CylinderGeometry,ConeGeometry,BoxGeometry,SphereGeometry,MeshBasicMaterial,MeshStandardMaterial,Mesh,Vector2,Vector3,Matrix4,Quaternion,Shape,ExtrudeGeometry,TubeGeometry,TorusGeometry,CatmullRomCurve3,Box3,GridHelper,DoubleSide} from 'three'
+import {OrthographicCamera,Scene,Group,WebGLRenderer,HemisphereLight,DirectionalLight,CylinderGeometry,ConeGeometry,BoxGeometry,SphereGeometry,MeshBasicMaterial,MeshStandardMaterial,Mesh,Vector2,Vector3,Matrix4,Quaternion,Shape,ExtrudeGeometry,TubeGeometry,TorusGeometry,CatmullRomCurve3,Box3,GridHelper,Raycaster,Plane,DoubleSide} from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
-globalThis.__THREE={OrthographicCamera,Scene,Group,WebGLRenderer,HemisphereLight,DirectionalLight,CylinderGeometry,ConeGeometry,BoxGeometry,SphereGeometry,MeshBasicMaterial,MeshStandardMaterial,Mesh,Vector2,Vector3,Matrix4,Quaternion,Shape,ExtrudeGeometry,TubeGeometry,TorusGeometry,CatmullRomCurve3,Box3,GridHelper,DoubleSide,OrbitControls}` } })).outputFiles[0].text
+globalThis.__THREE={OrthographicCamera,Scene,Group,WebGLRenderer,HemisphereLight,DirectionalLight,CylinderGeometry,ConeGeometry,BoxGeometry,SphereGeometry,MeshBasicMaterial,MeshStandardMaterial,Mesh,Vector2,Vector3,Matrix4,Quaternion,Shape,ExtrudeGeometry,TubeGeometry,TorusGeometry,CatmullRomCurve3,Box3,GridHelper,Raycaster,Plane,DoubleSide,OrbitControls}` } })).outputFiles[0].text
 const kod = (await esbuild.build({ ...ortak, entryPoints: ['src/uygulama.mjs'], plugins: [sanal] })).outputFiles[0].text
 const g = t => t.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
 const lisans = readFileSync('node_modules/three/LICENSE', 'utf8')

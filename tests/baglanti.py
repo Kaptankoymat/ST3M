@@ -23,12 +23,7 @@ async def main():
             await g.evaluate('([i,n])=>__yaz("durum/aktif",{id:i,rev:n})', [s['id'], n]); await g.evaluate('([i,t,j])=>__yaz("sahneler/"+i,{title:t,json:j})', [s['id'], s['title'], json.dumps(s)])
             await g.wait_for_timeout(300); assert await g.inner_text('#baslik') == s['title']
             if len(sys.argv) > 1: await g.screenshot(path=f'{sys.argv[1]}/canli{n}-1.png')
-            await g.locator('#panel fieldset button').first.click(); await g.click('#adimlar button:has-text("Serbest")')
-            for k in range(await g.locator('#panel select').count()): await g.locator('#panel select').nth(k).select_option('yok')
-            await g.click('text=Kontrol et'); await g.wait_for_timeout(1700)
-            m = await g.evaluate('i=>__M["ilerleme/"+i]', s['id']); assert m and m['tahmin'][0]['cevap'] == 'artar' and m['takildigiYerler'], m
-            await g.click('#adimlar button:has-text("Keşfet")'); await g.wait_for_timeout(150)
-            if len(sys.argv) > 1: await g.screenshot(path=f'{sys.argv[1]}/canli{n}-4.png')
+            await g.wait_for_timeout(1400); m = await g.evaluate('i=>__M["ilerleme/"+i]', s['id']); assert m and m['bakilanCisim'] and m['bilinmeyenler'], m
         print(json.dumps(m, ensure_ascii=False)[:600])
         # Bozuk sahne sayfayı düşürmemeli; sayfadaki soru değişmemeli
         once = await g.inner_text('#baslik'); await g.evaluate('__yaz("sahneler/bozuk",{title:"Bozuk",json:"{\\"dim\\":2}"}),__yaz("durum/aktif",{id:"bozuk",rev:1})'); await g.wait_for_timeout(200)
@@ -38,6 +33,6 @@ async def main():
         # Zararlı içerik metin olarak kalmalı
         s = json.load(open(KOK + '/ornekler/3-vinc.json')); s['id'] = 'xss'; s['title'] = '<img src=x onerror=window.__x=1>'; s['question'] = '<script>window.__x=1</script>'; s['image'] = 'javascript:1'
         await g.evaluate('j=>{__yaz("sahneler/xss",{title:"x",json:j});__yaz("durum/aktif",{id:"xss",rev:1})}', json.dumps(s)); await g.wait_for_timeout(300)
-        assert await g.evaluate('window.__x===undefined') and not await g.locator('#panel img').count()
+        assert await g.evaluate('window.__x===undefined') and not await g.locator('#bilgi img').count()
         await b.close(); print('Bağlantı testi tamam')
 asyncio.run(main())

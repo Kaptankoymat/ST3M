@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { coz, dogrula, denetle, diyagram, varsayilan, duyarlilik } from '../src/motor.mjs'
+import { coz, dogrula, denetle, diyagram } from '../src/motor.mjs'
+import * as O from '../src/anlat.mjs'
 import { hesapla } from '../src/ifade.mjs'
 const near = (a, b, t = .006) => assert.ok(Math.abs(Math.abs(a) - Math.abs(b)) <= Math.max(t * Math.abs(b), 1e-6), `${a} ≠ ${b}`)
 const dir = new URL('./dersnotu/', import.meta.url)
@@ -47,11 +48,16 @@ test('Hatalı sahneler anlaşılır biçimde reddedilir', () => {
   assert.deepEqual(coz(iki).belirsiz.sort(), ['A.fx', 'B.fx'])
   const ters = kiris([{ body: 'k', at: 'C', force: [0, 10] }]); assert.match(coz(ters).uyari[0], /çekemez/)
 })
-test('Duyarlılık ve örnek sahneler', () => {
-  const d = new URL('../ornekler/', import.meta.url)
-  for (const f of readdirSync(d)) {
-    const s = denetle(JSON.parse(readFileSync(new URL(f, d)))), r = coz(s)
-    assert.ok(dogrula(s, r).ok, f); assert.deepEqual(r.belirsiz, [], f); assert.deepEqual(r.uyari, [], f)
-    for (const p of s.predict ?? []) assert.match(duyarlilik(s, p.param, p.ask, varsayilan(s)), /artar|azalır|değişmez/)
-  }
+const d = new URL('../ornekler/', import.meta.url)
+for (const f of readdirSync(d)) test('Örnek ' + f, () => {
+  const s = denetle(JSON.parse(readFileSync(new URL(f, d)))), r = coz(s)
+  assert.ok(dogrula(s, r).ok); assert.deepEqual(r.belirsiz, []); assert.deepEqual(r.uyari, [])
+  const y = O.yol(s, r); assert.ok(y.tamam && y.adim.length <= 7)
+  const b = O.bilinenler(r, y.adim.map(a => a.t)); for (const k of y.hedef) near(b[k], r.scope[k], 1e-6)
+  // Ekrandaki her serbest cisim kendi içinde dengede olmalı
+  for (const k of O.secilebilir(s)) for (const i of [0, 1]) { const t = O.terimler(s, r, k, { k: 'F', i }), T = t.reduce((a, x) => a + x.kat * (x.known ? 1 : r.scope[x.key]), 0); assert.ok(Math.abs(T) < 1e-6 * Math.max(1, ...t.map(x => x.buyuk * Math.abs(x.known ? 1 : r.scope[x.key]))), k) }
+})
+test('Kesim yöntemi: grup içi kuvvetler görünmez', () => {
+  const s = JSON.parse(readFileSync(new URL('4-kafes.json', d))), r = coz(s), t = O.terimler(s, r, 'sol', { k: 'F', i: 1 }).map(x => x.key)
+  assert.ok(t.includes('FC.T') && !t.includes('AF.T'))
 })

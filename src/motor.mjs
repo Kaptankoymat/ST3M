@@ -59,7 +59,6 @@ export function denetle(s) {
   for (const q of s.ask ?? []) need(q.expr !== undefined || ids.has(q.of), `Sorulan "${q.name}" bir bağlantıya bağlı değil.`)
   for (const [k, g] of Object.entries(s.groups ?? {})) { need(Array.isArray(g.bodies) && g.bodies.length, `${k} grubunda "bodies" yok.`); g.bodies.forEach(b => body(b, `${k} grubu`, false)); need(!Object.hasOwn(s.bodies, k), `${k} hem cisim hem grup adı.`) }
   for (const f of s.fbd ?? []) need(f === '*' || Object.hasOwn(s.bodies, f) || Object.hasOwn(s.groups ?? {}, f), `"fbd" içindeki "${f}" tanımlı değil.`)
-  for (const q of s.predict ?? []) { need(Object.hasOwn(s.params ?? {}, q.param), `Tahmin sorusundaki "${q.param}" parametresi yok.`); need((s.ask ?? []).some(a => a.name === q.ask), `Tahmin sorusundaki "${q.ask}" sorulanlar arasında yok.`) }
   for (const d of s.diagrams ?? []) { need(s.dim === 2, 'N-V-M diyagramı yalnız 2B sahnelerde var.'); body(d.body, 'Diyagram', false); point(d.from, 'Diyagram'); point(d.to, 'Diyagram') }
   return s
 }
@@ -293,14 +292,4 @@ export function diyagram(s, r, d) {
     pts.splice(i, 0, a)
   }
   return { L, pts, at }
-}
-
-/** Bir parametre artınca cevap ne olur? Tahmin sorularının doğru cevabını kod bulur. */
-export function duyarlilik(s, param, name, vals = varsayilan(s)) {
-  const p = s.params[param], lo = p.min ?? 0, hi = p.max ?? vals[param] * 2
-  const say = x => Math.abs(coz(s, { ...vals, [param]: x }).cevap.find(q => q.name === name).value)
-  const v = vals[param], h = (hi - lo) * .12
-  const b = Math.min(hi, v + h), a = b > v ? v : Math.max(lo, v - h)
-  const f0 = say(a), f1 = say(b > v ? b : v), t = Math.max(Math.abs(f0), Math.abs(f1), 1e-9)
-  return Math.abs(f1 - f0) < t * 1e-4 ? 'değişmez' : f1 > f0 ? 'artar' : 'azalır'
 }

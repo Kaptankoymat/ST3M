@@ -2,27 +2,28 @@
 
 This project is created for engineering students who wants to learn the systems more clear with ai. It is a skill which helps to create a basic 3d model and free body diagram of your systems.
 
-**Statik Atölyesi**, bu projenin ilk parçası: Claude'a bir statik sorusu gönderirsin, o soruyu çalışan bir 3B modele çevirir, sen de adım adım çözersin.
+**Statik Atölyesi**, bu projenin ilk parçası: Claude'a bir statik sorusu gönderirsin, o soruyu elinle çekip oynayabileceğin bir 3B modele çevirir.
 
-![Serbest cisim, kafes, moment diyagramı ve 3B denge ekranları](docs/ekran.png)
+![Sistem ve serbest cisim yan yana](docs/ekran.png)
 
-## Nasıl öğretiyor?
-
-1. **Tahmin:** Hesaptan önce ne olacağını söylersin.
-2. **Serbest cisim:** Cismi ayırır, her mesnedin yerine kuvvet koyarsın. Bir şeyi unutursan cisim gerçekten o yöne kayar.
-3. **Denklem:** Hangi parçaya, hangi noktaya göre denklem yazacağını sen seçersin. Uygulama kaç bilinmeyen kaldığını gösterir.
-4. **Keşfet:** Sürgülerle oynarsın; kuvvetler, çubukların çekme ve basısı, N-V-M diyagramları canlı değişir.
-5. **Kendin çöz:** Aynı düzenek, yeni sayılar, ipucu yok.
+- **Solda sistem, sağda serbest cisim.** İkisi aynı açıyla durur, birini döndürünce öteki de döner. Kaldırılan parçalar soluk bir iz olarak kalır; hangi kuvvetin neyin yerine geldiğini görürsün.
+- **Kuvveti tut, çek.** Ucundan çekince büyür ve döner, noktasından tutunca parça boyunca kayar. Mesnet tepkileri ve çubuk kuvvetleri anında değişir.
+- **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüm ya da kesim, istersen bütün düzenek.
+- **Renkler:** turuncu verilen yük, mor mesnet tepkisi, mavi çekme, kırmızı bası.
 
 ## Kullanım
 
 **Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Skill sana ait, özel bir uygulama sayfası açar ve soruları oraya gönderir.
 
-**Claude olmadan:** [skill/assets/statik-atolyesi.html](skill/assets/statik-atolyesi.html) dosyasını indirip tarayıcıda aç. Altı örnek soruyla çevrimdışı çalışır.
+**Claude olmadan:** [skill/assets/statik-atolyesi.html](skill/assets/statik-atolyesi.html) dosyasını indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
+
+## Modeller nereden geliyor?
+
+Hazır model kütüphanesi yok. Claude her soruda şekle bakıp kısa bir sahne dosyası yazar: noktalar, cisimler, bağlantılar, yükler. Mafsal, çubuk, kablo, makara gibi yapı taşlarının nasıl çizileceğini ve hesaplanacağını uygulama bilir.
 
 ## Neye güvenebilirsin?
 
-Modeli yapay zekâ kurar, sayıları kod hesaplar. Kod her sahnede dengeyi ayrıca doğrular ve tek çözüm olup olmadığına bakar. Bu kontroller **şeklin yanlış okunmasını yakalayamaz.** Bu yüzden skill soruyu iki kez bağımsız modeller ve okuduğu verileri sana gösterir. "Soruyu böyle okudum" bölümünü şekille karşılaştır.
+Modeli yapay zekâ kurar, sayıları kod hesaplar. Kod her sahnede dengeyi ayrıca doğrular ve tek çözüm olup olmadığına bakar. Bu kontroller **şeklin yanlış okunmasını yakalayamaz.** Bu yüzden skill, ortam izin verirse ikinci bir modelle bağımsız kontrol yapar ve okuduğu verileri sana gösterir. "Soru ve okunan veriler" bölümünü şekille karşılaştır.
 
 ## Kapsam
 
@@ -40,7 +41,7 @@ Node.js 20 veya üstü gerekir.
 
 ```sh
 npm ci
-npm test          # derler, çözücü ve öğretme testlerini çalıştırır
+npm test          # derler ve çözücü testlerini çalıştırır
 ```
 
 Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `python3 tests/baglanti.py`.
@@ -48,8 +49,8 @@ Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `
 | Yer | İçerik |
 |---|---|
 | `src/motor.mjs` | Genel 2B/3B denge çözücüsü |
-| `src/ogren.mjs` | Serbest cisim denetimi, ipucu ve çözüm yolu |
-| `src/gorunum.mjs` | Three.js sahnesi |
+| `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
+| `src/gorunum.mjs` | İki pencereli Three.js görünümü ve çekme |
 | `src/uygulama.mjs`, `src/sayfa.html` | Arayüz ve canlı bağlantı |
 | `ornekler/` | Örnek sahneler |
 | `skill/` | Claude skill'i. `scripts/`, `assets/` ve `ornekler/` alt klasörlerini `npm run build` üretir |

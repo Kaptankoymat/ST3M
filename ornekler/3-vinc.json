@@ -198,19 +198,6 @@
   "kol",
   "direk"
  ],
- "predict": [
-  {
-   "param": "b",
-   "ask": "F_AB",
-   "text": "Silindiri C'den uzağa bağlarsan silindir kuvveti ne olur?"
-  },
-  {
-   "param": "b",
-   "ask": "M_D",
-   "text": "Peki tabandaki M_D momenti?"
-  }
- ],
- "insight": "Silindirin yerini değiştirmek iç kuvvetleri değiştirir ama tabandaki momenti değiştirmez. Taban yalnız motorun ağırlığını ve uzaklığını görür.",
  "dims": [
   {
    "from": "G",
