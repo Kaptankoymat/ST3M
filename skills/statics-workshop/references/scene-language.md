@@ -2,8 +2,6 @@
 
 A scene is a single JSON object. Wherever a number is expected you can write a number or an expression: `"L*cos(a)"`. Expressions use `+ - * / ^`, parentheses, `sin cos tan asin acos atan atan2 sqrt abs min max pi` and `g` (9.81). **Angles are in degrees.**
 
-Contents: [Axes](#axes-and-units) · [Points and bodies](#points-and-bodies) · [Connections](#connections-unknowns) · [Loads](#loads-knowns) · [Asked quantities](#asked-quantities) · [Sliders](#sliders-and-unknown-geometry) · [Free body and text](#free-body-and-text) · [Drawing](#drawing) · [Starting from an old model](#starting-from-an-old-model) · [Patterns](#common-patterns) · [Example](#small-example)
-
 In a live build you send this object in pieces (SKILL.md, step 4). The last piece also has `"done": true`. A part tied to a point that has not arrived yet stays hidden until that point arrives.
 
 ## Axes and units
@@ -38,7 +36,7 @@ Each has a unique `id` (letters, digits, `_`). The force found is the one **acti
 | `bearing` | `at, a, axis` | 3D radial bearing: two forces square to the axis. For a thrust bearing use `pin` |
 | `link` | `from, to, a, b` | `T`, + tension. Truss member, cylinder, two-force member. `from` is on a, `to` on b |
 | `cable` | `from, to, a, b` | `T`. Pulls only |
-| `rope` | `pulls: [{"body","at","toward"}]` or `"dir"` | `T`. Continuous rope over pulleys: one line for every body and place it pulls. `route`: list of points for drawing |
+| `rope` | `path`, see [Pulleys and ropes](#pulleys-and-ropes-2d); long form `pulls: [{"body","at","toward"}]` with `route` for drawing | `T`. Continuous rope over pulleys |
 | `force` | `at, a, dir` | `F`. External force of unknown size |
 | `moment` | `a, at, dir` | `M`. External moment of unknown size |
 
@@ -47,6 +45,20 @@ In 3D the components are `fx fy fz` and for `fixed` also `mx my mz`. `dir`, `nor
 Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F_AB"), `spring: true` (draws a spring), `look: "piston"` (draws a cylinder), `side: [1, 0]` (direction from the ground to the body; write it for supports on a wall), `bothSides: true` (if a roller can hold in both directions).
 
 `name` appears next to the force in the free-body list: it says which force stands for which part.
+
+### Pulleys and ropes (2D)
+
+Code finds the tangent points, the arcs, the pulley bodies and their pins. Do not compute tangent points yourself.
+
+```json
+"pulleys": {"B": {"r": 0.2, "on": "arm"}, "C": {"r": 0.2, "on": ["arm", "strut"]}},
+"connections": [{"id": "T", "type": "rope", "name": "Rope", "path": [{"at": "E", "body": "strut"}, {"over": "B", "turn": "cw"}, {"over": "C", "turn": "cw"}, {"weight": "m*g", "drop": 0.4}]}]
+```
+
+- `pulleys`: the key names the pulley, its body and its pin; `at` is its centre (without it the point with the same name), `r` the radius. `on` is what carries it: a body, `"ground"` (default, with `side`), or a list when one pin joins several parts and the pulley. The pin force is `B.fx, B.fy`, **acting on the part that carries the pulley**. With a list the pin is a small body of its own and the forces on the parts are named pulley, underscore, body key: `C_arm.fx`, `C_strut.fx`.
+- `path`: from one end of the rope to the other. `{"at", "body"}` is an end tied to a part (no `body`: the ground), `{"over", "turn"}` a pulley. `turn` is how the rope goes around it when you follow the path: `cw` (over the top from left to right) or `ccw`.
+- `{"weight": "m*g", "drop": 0.4}` as an end hangs an object from the rope with its load `W`; `drop` is the free length. Optional: `name`, `id` (body), `load` (id of the load). For an object of your own, or one hanging from a moving pulley, use `{"at", "body"}`.
+- The tension is `T.T`. `pulls` with `at` and `toward` is the long form for everything this does not cover.
 
 ## Loads (knowns)
 
@@ -122,7 +134,7 @@ You can define your own part: `"parts": {"barrel": [{"cyl": [[0, 0], [0, -0.5]],
 `c` colour: `steel navy light orange teal wood red blue green concrete white black yellow` or `"#rrggbb"`. Without `shape` a body is drawn as bars joining its points. Supports, cables, `link` members and force arrows are drawn automatically; do not repeat them as `shape`. The small base of a support is drawn, but not the wall or floor behind it; add it if you like: `"scenery": [{"box": [-0.25, 1.5], "size": [0.2, 4, 0.8]}]`.
 
 - In a 2D scene you may add a third number to a `shape` coordinate: `[1, 2, 0.15]` brings the part forward. This separates bars that cross without being connected.
-- The free-body pane does not show the `shape` drawing; from the axes of `bar`, `cyl` and `tube` it derives lines that join the points where forces act. A pulley (`disk`) becomes a circle, a box or plate its outline. If the resulting line does not describe the part, write it yourself on the body: `"line": [["A", "B", "C"]]`.
+- The free-body pane does not show the `shape` drawing; from the axes of `bar`, `cyl` and `tube` it derives lines that join the points where forces act. A pulley becomes the lines from its centre to the points where the rope leaves it, a box or plate its outline. In a group, pulleys and ropes appear only where they carry a load to a member. If the resulting line does not describe the part, write it yourself on the body: `"line": [["A", "B", "C"]]`.
 - `dims`: `["A-B", "H.y"]`. `"A-B"` is the distance between two points, `"H.y"` the coordinate of a point measured from the axis plane. The app finds a free place. To choose it yourself: `{"from": "A", "to": "B", "offset": [0, -1]}`, in screen scale along the scene axes.
 - The student can click loads, `dims` and `angles` that depend on an angle in `params` and type a new number. If a dimension depends on a parameter the parameter changes, otherwise the points at one end of the dimension shift. A length found by `solve` cannot be typed.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` and `to`: a direction or a point.
@@ -143,8 +155,7 @@ With `"base": "ID"` that model is taken and what you write is applied on top of 
 - **Truss:** every joint is a `particle`, every member a `link`. Members + reactions = 2 × joints.
 - **Frame or machine:** every part is a separate `rigid`, joined by `pin`.
 - **Three or more parts on one pin:** make the pin a `particle` and connect each part to it with its own `pin`. Two parts at the same point are connected directly with a `pin`.
-- **Fixed pulley:** the pulley is `rigid` with a `pin` at its centre; a `rope` pulls at two tangent points.
-- **Moving pulley:** the pulley is a `particle` or `rigid`; the same `rope` pulls it up twice.
+- **Moving pulley:** give it `on` the part that hangs from it (hook block, platform); the rope path runs around its underside.
 - **Person on a platform:** two separate bodies with a `roller` (contact) between them.
 - **Internal forces at a point (N, V, M):** split the body there and join it with `fixed`. Diagrams need no splitting.
 - **An arm hanging only from parallel links** can sway; without a horizontal load this is not a problem and equilibrium is solved.

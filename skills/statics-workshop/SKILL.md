@@ -27,7 +27,7 @@ Extract every dimension, angle, load direction and support type; zoom into small
 - **Direction of a moment arrow:** look at the tip of the curved arrow.
 - **Angle relative to what:** the horizontal, the vertical, or the axis of the part?
 - **Moment arm:** if the arm is inclined, its horizontal projection is shorter than its length.
-- **Number of ropes:** count one by one how many rope segments carry a moving pulley or a person.
+- **Ropes and pulleys:** follow the rope from end to end and note on which side it passes each pulley. Is a dimension at a pulley its radius or its diameter? Count one by one how many rope segments carry a moving pulley or a person.
 - **Separate bodies:** which pin connects which two parts?
 - **Too many supports:** treating a leaning contact as a pin, or a two-force member as a rigid body, makes the system indeterminate.
 
@@ -78,7 +78,7 @@ The page draws whatever has arrived, part by part. Write straight into the `scen
 ```
 
 - Two calls in the same message go out together when the message ends, and the student waits again. So send the first piece as soon as you know the points; decide on loads and dimensions while the student watches the parts land.
-- Only a system with more than about eight bodies is worth a third piece.
+- If the whole scene is short, or the second piece would hold no loads, send everything as one piece with `"done": true`. Only a system with more than about eight bodies is worth a third piece.
 - If you notice a mistake, send only the correction under the next number (`scene/3`). The same key or `id` replaces the old one; `null` and `{"id": "Q", "remove": true}` delete.
 - The database sorts keys alphabetically. Say with `fbd` which body is isolated on opening.
 
@@ -91,11 +91,11 @@ The page draws whatever has arrived, part by part. Write straight into the `scen
 What to write:
 
 - physics: `points, bodies, connections, loads, ask`
-- Use the short forms: `"toward": "E", "size": 840` for a force along a line, `"size": 200, "angle": -30` for a force at an angle, `"dims": ["A-B", "H.y"]` for dimensions, `"momentOf"` in `ask` for the moment of a force. They are shorter than formulas and keep following when the student changes something.
+- Use the short forms: `"toward": "E", "size": 840` for a force along a line, `"size": 200, "angle": -30` for a force at an angle, `"dims": ["A-B", "H.y"]` for dimensions, `pulleys` and a rope `path` for pulleys, `"momentOf"` in `ask` for the moment of a force. They are shorter than formulas and keep following when the student changes something.
 - looks: draw everything the figure shows carrying a force. A rope, cable or chain with a known force is a load with `"cable": true`; without it the student sees only an arrow. Two to four `shape` items are enough to recognize the object. Motor, crate, bucket, lamp and person are ready-made parts. If you draw another object that may come up again, define it under `parts` so that it is remembered too.
 - `name`: give every connection and load a name the student recognizes ("Bearing A"). These names appear in the list while the model is being built.
 - `given`: the data you read, three to six short items. This is where the student catches a misreading.
-- `fbd`: the main arms and bodies first. Leave pulleys out, they come later in the list anyway.
+- `fbd`: the main arms and bodies first. Pulleys come later in the list by themselves.
 - `params`: two or three sliders at most, only for dimensions that change the shape (length, angle, distance). The student already pulls the forces, so make no sliders for them. Write a given mass without a range (`{"label": "Mass", "unit": "kg", "value": 28}`): no slider appears, but the student can click the number and change it.
 - `dims` and `angles`: the dimensions and angles given in the problem. The student clicks these numbers too and types new ones. Keep an angle that should be changeable in `params`, otherwise it cannot be typed over.
 

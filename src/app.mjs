@@ -7,7 +7,7 @@ import { expandParts, joinPieces } from './memory.mjs'
 import { expandShorthand } from './shorthand.mjs'
 import { draft, upTo, largestForce } from './draft.mjs'
 import * as D from './edit.mjs'
-import { skeleton, overlaps, concurrent } from './skeleton.mjs'
+import { skeleton, groupSkeleton, overlaps, concurrent } from './skeleton.mjs'
 import EXAMPLES from './examples.mjs'
 
 const $ = id => document.getElementById(id)
@@ -164,9 +164,9 @@ function arrows(bodies, isSystem) {
   for (const o of out) if (o.grab && !o.hanging) { const d = mul(o.F, o.into ? -1 : 1), k = (isSystem ? 's' : 'c') + selected + o.key; if (dragging && k in sides) o.into = sides[k]; else if (overlaps(drawn, o.p, d) && !overlaps(drawn, o.p, mul(d, -1))) o.into = !o.into; sides[k] = o.into }
   // In the free body the arrow of a pin force stays outside the line of the part if it fits
   if (!isSystem) {
-    const bodyLines = [bodies].flat().flatMap(b => skeleton(cs, r, b).lines), outward = o => mul(o.F, o.into ? -1 : 1), taken = out.filter(o => !o.pinForce)
+    const bodyLines = groupSkeleton(cs, r, bodies).lines, corners = bodyLines.flat(), size = Math.max(0, ...corners.map(p => len(sub(p, corners[0])))), outward = o => mul(o.F, o.into ? -1 : 1), taken = out.filter(o => !o.pinForce)
     for (const o of out.filter(q => q.pinForce)) {
-      const score = into => { const d = outward({ ...o, into }); return (overlaps(bodyLines, o.p, d) ? 1 : 0) + (taken.some(q => len(sub(q.p, o.p)) < 1e-9 && dot(outward(q), d) > .95 * len(q.F) * len(d)) ? 2 : 0) }
+      const score = into => { const d = outward({ ...o, into }); return (overlaps(bodyLines, o.p, d) ? 1 : 0) + (taken.some(q => len(sub(q.p, o.p)) < 1e-9 && dot(outward(q), d) > .95 * len(q.F) * len(d)) ? 2 : 0) + (out.some(q => { const v = sub(q.p, o.p), L = len(v); return L > 1e-9 && L < .75 * size && dot(v, d) > .95 * L * len(d) }) ? .5 : 0) }
       if (score(!o.into) < score(o.into)) o.into = !o.into
       o.aside = overlaps(bodyLines, o.p, outward(o)); taken.push(o)
     }
@@ -180,7 +180,7 @@ let dragging = false
 
 // --- Drawing -------------------------------------------------------------
 const memberSet = () => new Set(O.membersOf(s, selected))
-function frameFree(keep) { freeView?.frame(cs, r, selected === '*' ? null : memberSet(), keep) }
+function frameFree(keep) { freeView?.frame(cs, r, memberSet(), keep) }
 function draw() {
   const K = memberSet(), whole = selected === '*', E = actionsOn(r, [...K])
   const selectionRings = whole ? [] : E.filter(e => !e.known && e.t.r).map(e => ({ p: e.t.r, key: e.con.id, kind: isLine(e.con) ? e.value < 0 ? 'compression' : 'tension' : 'reaction' }))

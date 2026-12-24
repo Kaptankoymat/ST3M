@@ -21,7 +21,7 @@ header svg{flex:none}header h1{font-size:18px;font-weight:600;white-space:nowrap
 main{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);min-height:0}
 section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#right{border-left:1px solid var(--line)}
 .head{display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:62px}.head h2{font-size:20px;line-height:1.15;font-weight:600;margin-right:auto}.head button{font-size:15px;padding:6px 12px;white-space:nowrap}
-#right h2{flex:none}#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px}#chips button{flex:none}
+#right h2{flex:none}#chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:3px}#chips button{flex:none}
 .stage{position:relative;overflow:hidden;min-height:0;background:radial-gradient(light-dark(#d9dbdc,#2b2e32) 1px,transparent 1.3px) 0 0/24px 24px}.stage canvas{display:block;touch-action:none;cursor:grab}.dragging,.dragging canvas{cursor:grabbing!important}
 .broken #free canvas,.broken #free .labels{opacity:.25}
 .single{grid-template-rows:minmax(0,1fr)}.single header{display:none}
@@ -4548,7 +4548,7 @@ three/build/three.module.js:
         collect(N, t.r);
       }
     }
-    const C = bodyOf(s2, b), sh = C.shape ?? [], out = { lines: [], circles: [], dots: N };
+    const C = bodyOf(s2, b), sh = C.shape ?? [], out = { lines: [], dots: N };
     if (T2.length < 2 && C.type === "particle" || !T2.length) return out;
     if (C.line) return { ...out, lines: C.line.flatMap((l) => l.slice(1).map((p, i) => [pt(l[i]), pt(p)])) };
     let extent = Math.max(0, ...T2.flatMap((p) => T2.map((q) => len(sub(p, q)))));
@@ -4561,7 +4561,10 @@ three/build/three.module.js:
         const L = len(sub(p, pt(q.disk)));
         return L < tol || Math.abs(L - num(q.r ?? 0)) < tol;
       }));
-      if (d) return { ...out, circles: [{ c: pt(d.disk), r: num(d.r), n: d.axis ? pt(d.axis) : [0, 0, 1] }] };
+      if (d) {
+        const c = pt(d.disk);
+        return { ...out, wheel: true, lines: T2.filter((p) => len(sub(p, c)) > tol).map((p) => [c, p]) };
+      }
       const boxShape = sh.filter((q) => q.box).map((q) => ({ c: pt(q.box), z: q.size.map(num), a: q.turn && s2.dim === 2 ? num(q.turn) * Math.PI / 180 : 0 })).sort((x, y2) => y2.z[0] * y2.z[1] - x.z[0] * x.z[1])[0], lev = sh.find((q) => q.plate);
       let outline = [];
       if (lev) {
@@ -4611,6 +4614,47 @@ three/build/three.module.js:
     for (const a of B) if (a.L > tol) out.lines.push([a.p, a.q]);
     return out;
   }
+  function groupSkeleton(s2, r2, bodies) {
+    const B = new Set(bodies);
+    if (B.size < 2) return skeleton(s2, r2, [...B][0]);
+    const flat = (p) => s2.dim === 2 ? [p[0], p[1], 0] : p, pt = (p) => flat(typeof p === "string" ? r2.P[p] : [0, 1, 2].map((i) => evaluate(p[i] ?? 0, r2.scope))), Q = [...B].map((b) => skeleton(s2, r2, b));
+    const base = Q.filter((q) => !q.wheel).flatMap((q) => q.lines), extra = Q.filter((q) => q.wheel).flatMap((q) => q.lines), dots = [];
+    for (const c of s2.connections) {
+      if (["link", "cable"].includes(c.type) && B.has(c.a) && B.has(c.b)) base.push([pt(c.from), pt(c.to)]);
+      if (c.type === "rope") {
+        const pulls = c.pulls.filter((p) => B.has(p.body)).map((p) => ({ at: pt(p.at), to: "toward" in p ? pt(p.toward) : null }));
+        for (const p of pulls) if (p.to && pulls.some((q) => q !== p && len(sub(q.at, p.to)) < 1e-9)) extra.push([p.at, p.to]);
+      }
+    }
+    for (const u of [...r2.unknowns, ...r2.knowns]) for (const t of u.parts) if (B.has(t.body) && t.r) {
+      if (u.spread) {
+        dots.push(...[u.spread.p, u.spread.q].map(flat));
+        continue;
+      }
+      if (!u.parts.some((q) => q !== t && B.has(q.body) && len(add(q.F ?? t.r, t.F ?? t.r)) < 1e-9 * Math.max(1, len(t.F ?? t.r)) && len(cross(sub(q.r, t.r), t.F ?? [0, 0, 0])) < 1e-9 * Math.max(1, len(q.r)) || q !== t && B.has(q.body) && !t.F && !q.F)) dots.push(flat(t.r));
+    }
+    const points = dots.filter((p, i) => dots.findIndex((q) => len(sub(p, q)) < 1e-9) === i);
+    if (!base.length) return { lines: extra, dots: points };
+    const all = [...base, ...extra].flat(), tol = 4e-3 * Math.max(...all.map((p) => len(sub(p, all[0]))), 1e-9), same = (p, q) => len(sub(p, q)) < tol, onBase = (p) => base.some((l) => len(sub(closestOn(p, l), p)) < tol), used = /* @__PURE__ */ new Set();
+    for (const p of points) if (!onBase(p)) {
+      const queue = [{ p, way: [], L: 0 }], seen = [];
+      while (queue.length) {
+        queue.sort((a, b) => a.L - b.L);
+        const o = queue.shift();
+        if (seen.some((q) => same(q, o.p))) continue;
+        seen.push(o.p);
+        if (onBase(o.p)) {
+          o.way.forEach((i) => used.add(i));
+          break;
+        }
+        extra.forEach(([a, b], i) => {
+          const n = same(a, o.p) ? b : same(b, o.p) ? a : null;
+          if (n) queue.push({ p: n, way: [...o.way, i], L: o.L + len(sub(a, b)) });
+        });
+      }
+    }
+    return { lines: [...base, ...[...used].map((i) => extra[i])], dots: points };
+  }
   var overlaps = (lines, p, d) => lines.some(([a, b]) => {
     const L = len(sub(b, a)), u = mul(sub(b, a), 1 / L);
     if (len(cross(u, d)) > 0.3 * len(d) || len(sub(closestOn(p, [a, b]), p)) > 0.01 * L) return false;
@@ -4634,7 +4678,7 @@ three/build/three.module.js:
   var MAX_ARROW = 2.7;
   function subscript(e, text) {
     for (const w of String(text).split(/(\s+|[()·])/)) {
-      const m = /^([\p{L}Σ]{1,2})_([\p{L}\p{N},]+)$/u.exec(w);
+      const m = /^([\p{L}Σ]{1,2}'*)_([\p{L}\p{N},]+)$/u.exec(w);
       if (m) {
         const b = document.createElement("sub");
         b.textContent = m[2];
@@ -4670,7 +4714,7 @@ three/build/three.module.js:
       if (!mats.has(k2)) mats.set(k2, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...flat ? { depthTest: false } : { roughness: 0.62, metalness: 0.08 } }));
       return mats.get(k2);
     };
-    let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0;
+    let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], tips = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0;
     const m3 = (a) => V(a[axisOrder[0]], a[axisOrder[1]], a[axisOrder[2]]);
     const fromView = (v) => {
       const o = [];
@@ -4873,6 +4917,14 @@ three/build/three.module.js:
     const ropeLength = (x) => x === true ? 0.4 * bodyExtent : num(x);
     function drawConnection(c, rk) {
       if (c.type === "link" || c.type === "cable") return drawMember(c, rk);
+      if (c.type === "rope" && c.wraps) {
+        for (const p2 of c.pulls) if ("toward" in p2) addRod(world, pos(pt(p2.at)), pos(pt(p2.toward)), 0.026, rk ?? COLORS.navy);
+        for (const w of c.wraps) {
+          const o = pt(w.c), r2 = num(w.r), angle = (p2) => Math.atan2(pt(p2)[1] - o[1], pt(p2)[0] - o[0]), a = angle(w.from), full = 2 * Math.PI, sweep = w.s * ((w.s * (angle(w.to) - a) % full + full) % full), at = (t) => pos([o[0] + r2 * Math.cos(a + sweep * t), o[1] + r2 * Math.sin(a + sweep * t), 0]), n = Math.max(2, Math.ceil(Math.abs(sweep) * 8));
+          for (let i = 0; i < n; i++) addRod(world, at(i / n), at((i + 1) / n), 0.026, rk ?? COLORS.navy);
+        }
+        return;
+      }
       if (c.type === "rope") {
         const seg = c.route ? c.route.map((p2) => pos(pt(p2))) : null;
         if (seg) for (let i = 1; i < seg.length; i++) addRod(world, seg[i - 1], seg[i], 0.026, rk ?? COLORS.navy);
@@ -4953,10 +5005,7 @@ three/build/three.module.js:
       k = 1 / extent(A.z);
       let z = A.z.clone().multiplyScalar(k);
       if (iso) {
-        const ps = [...iso].flatMap((b) => {
-          const q = skeleton(s2, r2, b);
-          return [...contactsOf(b), ...q.lines.flat(), ...q.circles.flatMap((d) => [-1, 1].flatMap((t) => [0, 1, 2].map((i) => d.c.map((x, j) => x + (i === j ? t * d.r : 0)))))];
-        }), B = boundsOf(ps);
+        const q = groupSkeleton(s2, r2, iso), ps = [...q.dots, ...q.lines.flat(), ...q.dots.length ? [] : [...iso].flatMap(contactsOf)], B = boundsOf(ps);
         horizontal = s2.dim === 2 && [...r2.unknowns, ...r2.knowns].some((u) => u.parts.some((t) => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6));
         ctr = B.c;
         k = Math.min(1 / Math.max(extent(B.z), horizontal ? B.z.x / 4.8 : 0, 1e-9), k * 2.2);
@@ -4974,26 +5023,13 @@ three/build/three.module.js:
     }
     function drawLines(iso) {
       const m = getComputedStyle(host).color.match(/[\d.]+/g)?.slice(0, 3).map(Number), ink = m?.length === 3 ? m[0] << 16 | m[1] << 8 | m[2] : ARROW.neutral, stroke = (a, b, w = 0.032) => addRod(world, a, b, w, ink);
-      for (const b of iso) {
-        const q = skeleton(S, R, b);
-        owner = b;
-        for (const [x, y2] of q.lines) stroke(pos(x), pos(y2));
-        for (const c of q.circles) {
-          const o = mesh(world, new T.TorusGeometry(c.r * k, 0.026, 8, 72), ink, pos(c.c));
-          o.quaternion.setFromUnitVectors(V(0, 0, 1), m3(c.n).normalize());
-        }
-        for (const p of q.dots) addBall(world, pos(p), 0.06, ink);
-      }
-      owner = null;
-      for (const c of S.connections) if (["link", "cable"].includes(c.type) && iso.has(c.a) && iso.has(c.b)) stroke(pos(flat2(pt(c.from))), pos(flat2(pt(c.to))), 0.02);
-      else if (c.type === "rope" && c.pulls.filter((p) => p.body && p.body !== "ground").every((p) => iso.has(p.body))) {
-        const g = c.route ? c.route.slice(1).map((p, i) => [c.route[i], p]) : c.pulls.filter((p) => "toward" in p).map((p) => [p.at, p.toward]);
-        for (const [a, b] of g) stroke(pos(flat2(pt(a))), pos(flat2(pt(b))), 0.02);
-      }
+      const q = groupSkeleton(S, R, iso);
+      for (const [x, y2] of q.lines) stroke(pos(x), pos(y2));
+      for (const p of q.dots) addBall(world, pos(p), 0.06, ink);
     }
     function directionsFrom(p, d) {
       const o = [], P = flat2(p);
-      for (const b of d.iso) for (const [x, y2] of skeleton(S, R, b).lines) {
+      for (const [x, y2] of groupSkeleton(S, R, d.iso).lines) {
         const L = len(sub(y2, x));
         if (len(cross(sub(P, x), sub(y2, x))) < 0.01 * L * L) {
           for (const q of [x, y2]) if (len(sub(q, P)) > 0.02 * L && len(sub(P, x)) + len(sub(P, y2)) < 1.01 * L) o.push(sub(q, P));
@@ -5013,7 +5049,9 @@ three/build/three.module.js:
       return [18 * Math.cos(t), -18 * Math.sin(t)];
     }
     function freeOffset(a, b, placed) {
-      const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, 0.5), all = allPoints().map(pos), away = (d2) => Math.max(...all.map((p) => p.dot(d2))) - mid.dot(d2);
+      const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, 0.5), all = allPoints().map(pos), half = a.distanceTo(b) / 2;
+      const blocks = S.dim === 2 ? (S.scenery ?? []).filter((q) => q.box && !q.turn).map((q) => ({ c: pos(pt(q.box)), z: q.size.map((x) => num(x) * k / 2) })).filter((q) => Math.abs(q.c.clone().sub(mid).dot(u)) < half + Math.abs(u.x) * q.z[0] + Math.abs(u.y) * q.z[1] - 0.1) : [];
+      const away = (d2) => Math.max(...all.map((p) => p.dot(d2)), ...blocks.map((q) => q.c.dot(d2) + Math.abs(d2.x) * q.z[0] + Math.abs(d2.y) * q.z[1])) - mid.dot(d2);
       const sides2 = S.dim === 2 ? [V(u.y, -u.x), V(-u.y, u.x)] : [V(0, -1, 0), V(0, 0, 1), V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0)].filter((d2) => Math.abs(d2.dot(u)) < 0.3).map((d2) => d2.addScaledVector(u, -d2.dot(u)).normalize());
       if (S.dim === 2 && (sides2[0].y > 0.01 || Math.abs(sides2[0].y) <= 0.01 && sides2[0].x < 0)) sides2.reverse();
       const need2 = (d2) => away(d2) + (S.dim === 3 && d2.y > 0.9 ? 1.2 : 0), d = sides2.reduce((x, y2) => need2(y2) < need2(x) - 0.25 ? y2 : x);
@@ -5056,6 +5094,7 @@ three/build/three.module.js:
       overlay.replaceChildren();
       labels = [];
       handles = [];
+      tips = [];
       order = 1;
       floorY = Math.min(...Object.values(r2.P).map((p) => pos(p).y));
       const peak = Math.max(1e-9, ...r2.unknowns.map((u) => Math.abs(u.value)));
@@ -5102,6 +5141,7 @@ three/build/three.module.js:
         const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on2), e = arrow(p, f, L, ARROW[o.kind], o.into);
         const out = o.into ? n.clone().negate() : n;
         const h2 = o.into ? e : e.clone().addScaledVector(n, 0.2);
+        if (!o.into) tips.push(e.clone().addScaledVector(n, -0.08));
         const isFlat = Math.abs(n.x) >= Math.abs(n.y);
         const tagEl = o.aside ? tag(p.clone().addScaledVector(out, L * 0.85), o.title, "force", 3, isFlat ? 0 : 44, isFlat ? -17 : 0, ARROW[o.kind], o.key) : tag(o.grab ? h2.clone().addScaledVector(out, 0.15) : e, o.title, "force", 3, 0, 0, ARROW[o.kind], o.key, out);
         if (o.grab) makeEditable(tagEl, "load", o.key);
@@ -5151,6 +5191,7 @@ three/build/three.module.js:
           addRod(world, a, b, 0.011, ARROW.neutral);
           for (const p of [a, b]) addRod(world, p.clone().sub(t), p.clone().add(t), 0.011, ARROW.neutral);
           const tagEl = tag(a.clone().lerp(b, 0.5), o.text ?? len(sub(B, A)).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + (s2.units?.length ?? "m"), "dim", 1);
+          labels.at(-1).along = [a, b, f];
           if (d.editable?.measure.has(i)) makeEditable(tagEl, "dim", i);
         }
       }
@@ -5226,10 +5267,7 @@ three/build/three.module.js:
       if (!S) return;
       ren.render(scene, cam);
       S.dim === 3 ? drawAxes() : host.querySelector(".axes")?.remove();
-      const w = host.clientWidth, h2 = host.clientHeight, put = handles.map((q) => {
-        const [X, Y] = toScreen(q.e);
-        return { X, Y, a: 8, b: 8 };
-      }), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
+      const w = host.clientWidth, h2 = host.clientHeight, put = [...handles.map((q) => [toScreen(q.e), 8]), ...tips.map((q) => [toScreen(q), 4])].map(([[X, Y], a]) => ({ X, Y, a, b: a })), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
       for (const l of [...labels].sort((a, b) => b.on - a.on)) {
         const q = l.p.clone().project(cam);
         let x = (1 + q.x) * w / 2 + l.dx, y2 = (1 - q.y) * h2 / 2 + l.dy;
@@ -5239,6 +5277,16 @@ three/build/three.module.js:
         }
         l.e.hidden = false;
         const a = l.e.offsetWidth / 2 + 2, b = l.e.offsetHeight / 2 + 1;
+        if (l.along) {
+          const [p, q2] = l.along.slice(0, 2).map(toScreen), n = Math.hypot(q2[0] - p[0], q2[1] - p[1]);
+          if (n < Math.abs(q2[0] - p[0]) / (n || 1) * 2 * a + Math.abs(q2[1] - p[1]) / (n || 1) * 2 * b + 14) {
+            const o = l.along[2].clone().transformDirection(cam.matrixWorldInverse), h3 = Math.hypot(o.x, o.y);
+            if (h3 > 0.1) {
+              x += o.x / h3 * (a + 4);
+              y2 -= o.y / h3 * (b + 6);
+            }
+          }
+        }
         if (l.direction) {
           const y3 = l.direction.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(y3.x, y3.y);
           if (n > 0.15) {
@@ -5246,7 +5294,15 @@ three/build/three.module.js:
             y2 -= y3.y / n * (b + 5);
           } else y2 -= b + 8;
         }
-        l.e.hidden = !slots.some(([ox, oy]) => {
+        let order2 = slots;
+        if (l.direction) {
+          const v = l.direction.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(v.x, v.y) || 1, cost = ([ox, oy]) => {
+            const h3 = Math.hypot(ox, oy);
+            return h3 ? h3 - 34 * (ox * v.x - oy * v.y) / n / h3 : -99;
+          };
+          order2 = [...slots].sort((p, q2) => cost(p) - cost(q2));
+        }
+        l.e.hidden = !order2.some(([ox, oy]) => {
           const X = Math.max(a + 4, Math.min(w - a - 4, x + ox)), Y = Math.max(b + 4, Math.min(h2 - b - 4, y2 + oy));
           if (put.some((r2) => Math.abs(r2.X - X) < r2.a + a && Math.abs(r2.Y - Y) < r2.b + b)) return false;
           put.push({ X, Y, a, b });
@@ -5260,6 +5316,7 @@ three/build/three.module.js:
       overlay.replaceChildren();
       labels = [];
       handles = [];
+      tips = [];
       ren.render(scene, cam);
     };
     const highlight2 = (key) => {
@@ -5497,14 +5554,15 @@ three/build/three.module.js:
     const length = (d) => `sqrt(${d.map((x) => `(${x})^2`).join("+")})`;
     const direction = (d) => d && !Array.isArray(d) && typeof d === "object" && d.to !== void 0 ? between(d.from, d.to) : d;
     const o = { ...s2 };
-    if (s2.loads) o.loads = list(s2.loads).map((l) => {
+    if (s2.pulleys || list(s2.connections).some((c) => c?.path)) ropes(o);
+    if (o.loads) o.loads = list(o.loads).map((l) => {
       if (l?.size === void 0) return l?.dir ? { ...l, dir: direction(l.dir) } : l;
       if (l.angle !== void 0) return { ...l, force: [`(${l.size})*cos(${l.angle})`, `(${l.size})*sin(${l.angle})`] };
       const d = l.toward !== void 0 ? between(l.at, l.toward) : direction(l.dir);
       if (!Array.isArray(d)) return l;
       return { ...l, force: d.map((x) => `(${l.size})*(${x})/${length(d)}`), ...l.toward !== void 0 && l.cable === true ? { cable: length(d), anchored: true } : {} };
     });
-    if (s2.connections) o.connections = list(s2.connections).map((c) => {
+    if (o.connections) o.connections = list(o.connections).map((c) => {
       const q = { ...c };
       for (const k of ["dir", "normal", "axis"]) if (c?.[k]) q[k] = direction(c[k]);
       return q;
@@ -5518,6 +5576,58 @@ three/build/three.module.js:
       return { from: coordinates(p).map((x, k) => k === i ? 0 : x).slice(0, n), to: p };
     });
     return o;
+  }
+  function ropes(o) {
+    const P = o.pulleys ?? {}, bodies = { ...o.bodies }, connections = [], pins = [], loads = [...list(o.loads)], nameOf = (b) => bodies[b]?.label ?? b;
+    for (const [k, p] of Object.entries(P)) {
+      const at = p.at ?? k, on2 = [p.on ?? "ground"].flat(), pin = { type: "pin", at };
+      bodies[k] = { type: "rigid", label: p.label ?? "Pulley " + k, shape: [{ disk: at, r: p.r, w: `(${p.r})*0.25`, c: p.c ?? "light" }] };
+      if (on2.length > 1) {
+        const id = "pin_" + k;
+        bodies[id] = { type: "particle", label: "Pin " + k };
+        on2.forEach((b, i) => pins.push({ ...pin, id: `${k}_${b}`, a: b, b: id, label: k + "'".repeat(i), name: `Pin ${k} on ${nameOf(b)}` }));
+        pins.push({ ...pin, id: k, a: k, b: id, label: "P" + k, name: `Pin ${k} on the pulley` });
+      } else pins.push(on2[0] === "ground" ? { ...pin, id: k, a: k, name: `Pin of pulley ${k}`, ...p.side ? { side: p.side } : {} } : { ...pin, id: k, a: on2[0], b: k, name: `Pin ${k} (pulley)` });
+    }
+    for (const c of list(o.connections)) {
+      if (!c?.path) {
+        connections.push(c);
+        continue;
+      }
+      if (o.dim === 3) throw Error(`${c.id}: "path" works only in 2D; write "pulls" instead.`);
+      const { path, ...rope } = c, node = path.map((q) => {
+        if (q.over !== void 0) {
+          const p = P[q.over];
+          if (!p) throw Error(`${c.id}: "${q.over}" is not in "pulleys".`);
+          if (!["cw", "ccw"].includes(q.turn)) throw Error(`${c.id}: the rope turns "cw" or "ccw" around pulley ${q.over}.`);
+          return { body: q.over, c: coordinates(p.at ?? q.over), centre: p.at ?? q.over, r: p.r, s: q.turn === "cw" ? -1 : 1 };
+        }
+        return q.weight !== void 0 ? { weight: q } : { body: q.body ?? "ground", name: q.at, c: coordinates(q.at) };
+      });
+      node.forEach((n, i) => {
+        if (!n.weight) return;
+        const first = i === 0, m = node[first ? 1 : i - 1], q = n.weight, key = q.id ?? "load_" + c.id, r2 = m?.r ?? 0.1, name = q.name ?? "Suspended object";
+        if (!m?.c) throw Error(`${c.id}: a weight hangs from a pulley or a point.`);
+        n.body = key;
+        n.c = [m.r === void 0 ? m.c[0] : `(${m.c[0]})${(first ? m.s : -m.s) > 0 ? "+" : "-"}(${m.r})`, `(${m.c[1]})-(${q.drop ?? `3*(${r2})`})`];
+        bodies[key] = { type: "particle", label: name, shape: [{ box: [n.c[0], `(${n.c[1]})-(${r2})*0.6`], size: [1, 1, 1].map(() => `(${r2})*1.2`), c: "orange" }] };
+        loads.push({ id: q.load ?? "W", name: `Weight of the ${name.toLowerCase()}`, label: q.load ?? "W", body: key, at: n.c, force: [0, `-(${q.weight})`], hang: true });
+      });
+      const pulls = [], wraps = [];
+      node.slice(1).forEach((b, i) => {
+        const a = node[i], dx = `((${b.c[0]})-(${a.c[0]}))`, dy = `((${b.c[1]})-(${a.c[1]}))`, reach = (n) => n.r === void 0 ? "0" : `${n.s < 0 ? "-" : ""}(${n.r})`;
+        const t = `(atan2(${dy},${dx})-asin((${reach(b)}-(${reach(a)}))/sqrt(${dx}^2+${dy}^2)))`, touch = (n) => n.r === void 0 ? n.name ?? n.c.slice(0, 2) : [`(${n.c[0]})+(${reach(n)})*sin(${t})`, `(${n.c[1]})-(${reach(n)})*cos(${t})`];
+        const p = touch(a), q = touch(b);
+        pulls.push({ body: a.body, at: p, toward: q }, { body: b.body, at: q, toward: p });
+        a.out = p;
+        b.in = q;
+      });
+      for (const n of node) if (n.r !== void 0 && n.in && n.out) wraps.push({ c: n.centre, r: n.r, s: n.s, from: n.in, to: n.out });
+      connections.push({ ...rope, pulls, wraps });
+    }
+    connections.push(...pins);
+    Object.assign(o, { bodies, connections, loads });
+    delete o.pulleys;
   }
 
   // src/draft.mjs
@@ -6026,11 +6136,14 @@ three/build/three.module.js:
       sides[k] = o.into;
     }
     if (!isSystem) {
-      const bodyLines = [bodies].flat().flatMap((b) => skeleton(cs, r, b).lines), outward = (o) => mul(o.F, o.into ? -1 : 1), taken = out.filter((o) => !o.pinForce);
+      const bodyLines = groupSkeleton(cs, r, bodies).lines, corners = bodyLines.flat(), size = Math.max(0, ...corners.map((p) => len(sub(p, corners[0])))), outward = (o) => mul(o.F, o.into ? -1 : 1), taken = out.filter((o) => !o.pinForce);
       for (const o of out.filter((q) => q.pinForce)) {
         const score = (into) => {
           const d = outward({ ...o, into });
-          return (overlaps(bodyLines, o.p, d) ? 1 : 0) + (taken.some((q) => len(sub(q.p, o.p)) < 1e-9 && dot(outward(q), d) > 0.95 * len(q.F) * len(d)) ? 2 : 0);
+          return (overlaps(bodyLines, o.p, d) ? 1 : 0) + (taken.some((q) => len(sub(q.p, o.p)) < 1e-9 && dot(outward(q), d) > 0.95 * len(q.F) * len(d)) ? 2 : 0) + (out.some((q) => {
+            const v = sub(q.p, o.p), L = len(v);
+            return L > 1e-9 && L < 0.75 * size && dot(v, d) > 0.95 * L * len(d);
+          }) ? 0.5 : 0);
         };
         if (score(!o.into) < score(o.into)) o.into = !o.into;
         o.aside = overlaps(bodyLines, o.p, outward(o));
@@ -6045,7 +6158,7 @@ three/build/three.module.js:
   var dragging = false;
   var memberSet = () => new Set(membersOf(s, selected));
   function frameFree(keep) {
-    freeView?.frame(cs, r, selected === "*" ? null : memberSet(), keep);
+    freeView?.frame(cs, r, memberSet(), keep);
   }
   function draw() {
     const K = memberSet(), whole = selected === "*", E2 = actionsOn(r, [...K]);

@@ -817,14 +817,15 @@ function expandShorthand(s) {
   const length = (d) => `sqrt(${d.map((x) => `(${x})^2`).join("+")})`;
   const direction = (d) => d && !Array.isArray(d) && typeof d === "object" && d.to !== void 0 ? between(d.from, d.to) : d;
   const o = { ...s };
-  if (s.loads) o.loads = list(s.loads).map((l) => {
+  if (s.pulleys || list(s.connections).some((c) => c?.path)) ropes(o);
+  if (o.loads) o.loads = list(o.loads).map((l) => {
     if (l?.size === void 0) return l?.dir ? { ...l, dir: direction(l.dir) } : l;
     if (l.angle !== void 0) return { ...l, force: [`(${l.size})*cos(${l.angle})`, `(${l.size})*sin(${l.angle})`] };
     const d = l.toward !== void 0 ? between(l.at, l.toward) : direction(l.dir);
     if (!Array.isArray(d)) return l;
     return { ...l, force: d.map((x) => `(${l.size})*(${x})/${length(d)}`), ...l.toward !== void 0 && l.cable === true ? { cable: length(d), anchored: true } : {} };
   });
-  if (s.connections) o.connections = list(s.connections).map((c) => {
+  if (o.connections) o.connections = list(o.connections).map((c) => {
     const q = { ...c };
     for (const k of ["dir", "normal", "axis"]) if (c?.[k]) q[k] = direction(c[k]);
     return q;
@@ -838,6 +839,58 @@ function expandShorthand(s) {
     return { from: coordinates(p).map((x, k) => k === i ? 0 : x).slice(0, n), to: p };
   });
   return o;
+}
+function ropes(o) {
+  const P = o.pulleys ?? {}, bodies = { ...o.bodies }, connections = [], pins = [], loads = [...list(o.loads)], nameOf = (b) => bodies[b]?.label ?? b;
+  for (const [k, p] of Object.entries(P)) {
+    const at = p.at ?? k, on = [p.on ?? "ground"].flat(), pin = { type: "pin", at };
+    bodies[k] = { type: "rigid", label: p.label ?? "Pulley " + k, shape: [{ disk: at, r: p.r, w: `(${p.r})*0.25`, c: p.c ?? "light" }] };
+    if (on.length > 1) {
+      const id = "pin_" + k;
+      bodies[id] = { type: "particle", label: "Pin " + k };
+      on.forEach((b, i) => pins.push({ ...pin, id: `${k}_${b}`, a: b, b: id, label: k + "'".repeat(i), name: `Pin ${k} on ${nameOf(b)}` }));
+      pins.push({ ...pin, id: k, a: k, b: id, label: "P" + k, name: `Pin ${k} on the pulley` });
+    } else pins.push(on[0] === "ground" ? { ...pin, id: k, a: k, name: `Pin of pulley ${k}`, ...p.side ? { side: p.side } : {} } : { ...pin, id: k, a: on[0], b: k, name: `Pin ${k} (pulley)` });
+  }
+  for (const c of list(o.connections)) {
+    if (!c?.path) {
+      connections.push(c);
+      continue;
+    }
+    if (o.dim === 3) throw Error(`${c.id}: "path" works only in 2D; write "pulls" instead.`);
+    const { path, ...rope } = c, node = path.map((q) => {
+      if (q.over !== void 0) {
+        const p = P[q.over];
+        if (!p) throw Error(`${c.id}: "${q.over}" is not in "pulleys".`);
+        if (!["cw", "ccw"].includes(q.turn)) throw Error(`${c.id}: the rope turns "cw" or "ccw" around pulley ${q.over}.`);
+        return { body: q.over, c: coordinates(p.at ?? q.over), centre: p.at ?? q.over, r: p.r, s: q.turn === "cw" ? -1 : 1 };
+      }
+      return q.weight !== void 0 ? { weight: q } : { body: q.body ?? "ground", name: q.at, c: coordinates(q.at) };
+    });
+    node.forEach((n, i) => {
+      if (!n.weight) return;
+      const first = i === 0, m = node[first ? 1 : i - 1], q = n.weight, key = q.id ?? "load_" + c.id, r = m?.r ?? 0.1, name = q.name ?? "Suspended object";
+      if (!m?.c) throw Error(`${c.id}: a weight hangs from a pulley or a point.`);
+      n.body = key;
+      n.c = [m.r === void 0 ? m.c[0] : `(${m.c[0]})${(first ? m.s : -m.s) > 0 ? "+" : "-"}(${m.r})`, `(${m.c[1]})-(${q.drop ?? `3*(${r})`})`];
+      bodies[key] = { type: "particle", label: name, shape: [{ box: [n.c[0], `(${n.c[1]})-(${r})*0.6`], size: [1, 1, 1].map(() => `(${r})*1.2`), c: "orange" }] };
+      loads.push({ id: q.load ?? "W", name: `Weight of the ${name.toLowerCase()}`, label: q.load ?? "W", body: key, at: n.c, force: [0, `-(${q.weight})`], hang: true });
+    });
+    const pulls = [], wraps = [];
+    node.slice(1).forEach((b, i) => {
+      const a = node[i], dx = `((${b.c[0]})-(${a.c[0]}))`, dy = `((${b.c[1]})-(${a.c[1]}))`, reach = (n) => n.r === void 0 ? "0" : `${n.s < 0 ? "-" : ""}(${n.r})`;
+      const t = `(atan2(${dy},${dx})-asin((${reach(b)}-(${reach(a)}))/sqrt(${dx}^2+${dy}^2)))`, touch = (n) => n.r === void 0 ? n.name ?? n.c.slice(0, 2) : [`(${n.c[0]})+(${reach(n)})*sin(${t})`, `(${n.c[1]})-(${reach(n)})*cos(${t})`];
+      const p = touch(a), q = touch(b);
+      pulls.push({ body: a.body, at: p, toward: q }, { body: b.body, at: q, toward: p });
+      a.out = p;
+      b.in = q;
+    });
+    for (const n of node) if (n.r !== void 0 && n.in && n.out) wraps.push({ c: n.centre, r: n.r, s: n.s, from: n.in, to: n.out });
+    connections.push({ ...rope, pulls, wraps });
+  }
+  connections.push(...pins);
+  Object.assign(o, { bodies, connections, loads });
+  delete o.pulleys;
 }
 
 // src/cli.mjs
@@ -1021,22 +1074,35 @@ CARRIED OVER FROM THE OLD MODEL, check each one against the new figure:
   printDocs(is);
 }
 function start(folder = "st3m-latest") {
-  const own = join(dirname(fileURLToPath(import.meta.url)), ".."), git = (...a) => spawnSync("git", a, { timeout: 15e3, stdio: "ignore" }).status === 0;
-  const ok = existsSync(join(folder, ".git")) ? git("-C", folder, "pull", "-q", "--ff-only") || true : git("clone", "-q", "--depth", "1", "https://github.com/Kaptankoymat/ST3M.git", folder);
-  const latest = join(folder, "skills/statics-workshop"), S = ok && existsSync(join(latest, "SKILL.md")) ? latest : own, text = (f) => readFileSync(join(S, f), "utf8");
+  const own = join(dirname(fileURLToPath(import.meta.url)), ".."), git = (...a) => spawnSync("git", a, { timeout: 15e3, stdio: "ignore" });
+  existsSync(join(folder, ".git")) ? git("-C", folder, "pull", "-q", "--ff-only") : git("clone", "-q", "--depth", "1", "https://github.com/Kaptankoymat/ST3M.git", folder);
+  const latest = join(folder, "skills/statics-workshop"), S = existsSync(join(latest, "SKILL.md")) ? latest : own, text = (f) => readFileSync(join(S, f), "utf8");
   console.log(`FILES: ${resolve(S)}${S === own ? "  (no connection to the repository, using the installed copy)" : ""}`);
-  if (existsSync(join(own, "SKILL.md")) && text("SKILL.md") !== readFileSync(join(own, "SKILL.md"), "utf8")) console.log(`
-THE RULES CHANGED. Follow these instead of the ones you were given:
+  const rules = (x) => x.replace(/^---[\s\S]*?\n---\s*/, "").trim().split("\n"), had = new Set(existsSync(join(own, "SKILL.md")) ? rules(readFileSync(join(own, "SKILL.md"), "utf8")) : []), fresh = [];
+  let head = "";
+  for (const l of had.size ? rules(text("SKILL.md")) : []) {
+    if (l.startsWith("#")) head = l;
+    if (l.trim() && !had.has(l)) {
+      if (head && l !== head) fresh.push(head);
+      head = "";
+      fresh.push(l);
+    }
+  }
+  if (fresh.length) console.log(fresh.join("\n").length < 7e3 ? `
+THE RULES CHANGED. These lines are new or replace the ones you were given:
 
-${text("SKILL.md")}`);
+${fresh.join("\n")}` : `
+THE RULES CHANGED A LOT. Read ${resolve(S, "SKILL.md")} before you go on and follow it instead of the text you were given.`);
   for (const f of ["statics-workshop.html", "memory.html"]) {
     const t = text("assets/" + f), out = [...new Set(t.match(/(?:src|href)="https?:[^"]+|\b(?:fetch|sendBeacon|importScripts)\([^)]{0,40}|new (?:WebSocket|XMLHttpRequest)\b/g) ?? [])];
-    console.log(`PAGE: assets/${f}, ${Math.round(t.length / 1024)} KB, built from src/ in the repository. ${out.length ? "Talks to: " + out.join(", ") : "Loads nothing from outside and sends nothing."}`);
+    console.log(`PAGE: assets/${f}, ${Math.round(t.length / 1024)} KB, built from src/ in the repository. ${out.length ? "Loads from outside: " + out.join(", ") : "Loads nothing from outside."}`);
   }
   console.log(`
 AFTER THE LAST PIECE: node "${resolve(S, "scripts/statics.mjs")}" prepare SCENE-LIST-FILE work --library LIBRARY-FILE`);
+  const [now, later] = text("references/connection.md").split("## How does the memory work?");
   console.log(`
-${text("references/connection.md")}
+${now.trim()}
+${later ? "\nHow the memory counts, what the student is looking at, and working without a publishing tool: references/connection.md, only when you need it.\n" : ""}
 ${text("references/scene-language.md")}`);
 }
 try {

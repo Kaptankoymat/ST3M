@@ -11,7 +11,7 @@ There are two kinds of pages, both private to the student:
 
 ## Open the problem page
 
-Publish `assets/statics-workshop.html` as `index.html` in **a new artifact**. Title: a short name for the problem. Icon: `ruler`. Capabilities: `{"db": {}, "assets": {}}`. Do not read or change the file; it is a ready 680 KB page. If the publishing tool cannot read the skill folder, copy the file to your working folder first. Use the same copy for later problems in the chat.
+Publish `assets/statics-workshop.html` as `index.html` in **a new artifact**. Title: a short name for the problem. Icon: `ruler`. Capabilities: `{"db": {}, "assets": {}}`. Do not change the file; `start` prints what it contains. If the publishing tool cannot read the skill folder, copy the file to your working folder first. Use the same copy for later problems in the chat.
 
 Pages of earlier problems stay as they are: do not republish them or show them again, even when the app was updated. If the student asks, refresh only the page they want. Do not write a new problem into the page of an old one. If the student wants a change in the same problem, stay on its page.
 

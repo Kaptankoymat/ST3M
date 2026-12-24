@@ -1,0 +1,189 @@
+{
+ "v": 1,
+ "id": "shop-frame",
+ "title": "Frame with two pulleys",
+ "dim": 2,
+ "units": {
+  "force": "N",
+  "length": "m"
+ },
+ "given": [
+  "Load 40 kg",
+  "The rope is tied to the lower arm"
+ ],
+ "params": {
+  "m": {
+   "label": "Mass",
+   "unit": "kg",
+   "value": 40
+  },
+  "h": {
+   "label": "Height A-D",
+   "unit": "m",
+   "value": 0.5,
+   "min": 0.4,
+   "max": 1.2,
+   "step": 0.05
+  },
+  "r": {
+   "label": "Pulley radius",
+   "unit": "m",
+   "value": 0.12,
+   "min": 0.05,
+   "max": 0.25,
+   "step": 0.01
+  }
+ },
+ "points": {
+  "A": [
+   0,
+   "h"
+  ],
+  "B": [
+   0.7,
+   "h"
+  ],
+  "C": [
+   1.2,
+   0
+  ],
+  "D": [
+   0,
+   0
+  ],
+  "E": [
+   "0.7-r",
+   0
+  ]
+ },
+ "bodies": {
+  "abc": {
+   "type": "rigid",
+   "label": "Upper arm",
+   "shape": [
+    {
+     "bar": [
+      "A",
+      "B",
+      "C"
+     ],
+     "w": 0.07,
+     "c": "navy"
+    }
+   ]
+  },
+  "dec": {
+   "type": "rigid",
+   "label": "Lower arm",
+   "shape": [
+    {
+     "bar": [
+      "D",
+      "C"
+     ],
+     "w": 0.07,
+     "c": "teal"
+    }
+   ]
+  }
+ },
+ "pulleys": {
+  "B": {
+   "r": "r",
+   "on": "abc"
+  },
+  "C": {
+   "r": "r",
+   "on": [
+    "abc",
+    "dec"
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "A",
+   "type": "pin",
+   "at": "A",
+   "a": "abc",
+   "name": "Pin A",
+   "side": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "D",
+   "type": "pin",
+   "at": "D",
+   "a": "dec",
+   "name": "Pin D",
+   "side": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "T",
+   "type": "rope",
+   "name": "Rope",
+   "path": [
+    {
+     "at": "E",
+     "body": "dec"
+    },
+    {
+     "over": "B",
+     "turn": "cw"
+    },
+    {
+     "over": "C",
+     "turn": "cw"
+    },
+    {
+     "weight": "m*g",
+     "drop": 0.38
+    }
+   ]
+  }
+ ],
+ "scenery": [
+  {
+   "box": [
+    -0.2,
+    "h/2"
+   ],
+   "size": [
+    0.12,
+    "h+0.6",
+    0.5
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "name": "A_x",
+   "of": "A",
+   "comp": "fx"
+  },
+  {
+   "name": "A_y",
+   "of": "A",
+   "comp": "fy"
+  },
+  {
+   "name": "D_y",
+   "of": "D",
+   "comp": "fy"
+  }
+ ],
+ "dims": [
+  "D-A",
+  "A-B",
+  "D-E"
+ ],
+ "fbd": [
+  "abc",
+  "dec"
+ ]
+}

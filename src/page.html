@@ -21,7 +21,7 @@ header svg{flex:none}header h1{font-size:18px;font-weight:600;white-space:nowrap
 main{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);min-height:0}
 section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#right{border-left:1px solid var(--line)}
 .head{display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:62px}.head h2{font-size:20px;line-height:1.15;font-weight:600;margin-right:auto}.head button{font-size:15px;padding:6px 12px;white-space:nowrap}
-#right h2{flex:none}#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px}#chips button{flex:none}
+#right h2{flex:none}#chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:3px}#chips button{flex:none}
 .stage{position:relative;overflow:hidden;min-height:0;background:radial-gradient(light-dark(#d9dbdc,#2b2e32) 1px,transparent 1.3px) 0 0/24px 24px}.stage canvas{display:block;touch-action:none;cursor:grab}.dragging,.dragging canvas{cursor:grabbing!important}
 .broken #free canvas,.broken #free .labels{opacity:.25}
 .single{grid-template-rows:minmax(0,1fr)}.single header{display:none}

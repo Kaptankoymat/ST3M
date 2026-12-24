@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, cpSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -33,4 +33,13 @@ test('"cable" on a load changes the drawing, not the answer', () => {
 test('Forces on a bare point: a particle held by a pin gives the opposite of the resultant', () => {
   const r = solveScene(validate({ dim: 2, points: { O: [0, 0] }, bodies: { O: 'particle' }, connections: [{ id: 'R', type: 'pin', at: 'O', a: 'O' }], loads: [{ id: 'P', body: 'O', at: 'O', force: [3, 0] }, { id: 'Q', body: 'O', at: 'O', force: [0, 4] }], ask: [{ name: 'R', expr: 'R.mag' }] }))
   assert.ok(Math.abs(r.answers[0].value - 5) < 1e-9)
+})
+
+test('start prints everything in one piece, and only the rules that changed', () => {
+  const d = mkdtempSync(join(tmpdir(), 'st3m-')), own = join(d, 'own'), skill = join(root, 'skills/statics-workshop'); cpSync(skill, own, { recursive: true }); cpSync(skill, join(d, 'latest/skills/statics-workshop'), { recursive: true })
+  const go = () => spawnSync('node', [join(own, 'scripts/statics.mjs'), 'start', join(d, 'latest')], { encoding: 'utf8' }).stdout, f = join(own, 'SKILL.md'), now = readFileSync(f, 'utf8')
+  // A saved skill gets quotes around its name; that is not a change of the rules
+  writeFileSync(f, now.replace('name: statics-workshop', 'name: "statics-workshop"')); let o = go(); assert.doesNotMatch(o, /RULES CHANGED/); assert.match(o, /AFTER THE LAST PIECE/); assert.match(o, /# Scene language/)
+  assert.ok(o.length < 24000, `${o.length}: longer output is cut off and costs another step`)
+  writeFileSync(f, now.replace(/^- Do not take screenshots.*$/m, '- Old rule.')); o = go(); assert.match(o, /RULES CHANGED[^]*- Do not take screenshots/); assert.ok(o.length < 29000)
 })

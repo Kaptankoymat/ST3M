@@ -13,12 +13,12 @@ function closestPair(A, B) {
   return candidate.reduce((x, y) => len(sub(...y)) < len(sub(...x)) - 1e-12 ? y : x)
 }
 
-/** Returns { lines: [[p, q]], circles: [{ c, r, n }], dots: [p] } in scene coordinates */
+/** Returns { lines: [[p, q]], dots: [p] } in scene coordinates. A pulley is no circle, only the lines from its centre to the points where forces act (wheel: true). */
 export function skeleton(s, r, b) {
   const num = x => evaluate(x, r.scope), flat = p => s.dim === 2 ? [p[0], p[1], 0] : p, pt = p => flat(typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => num(p[i] ?? 0)))
   const T = [], N = [], collect = (L, p) => { p = flat(p); if (!L.some(q => len(sub(p, q)) < 1e-9)) L.push(p) }
   for (const u of [...r.unknowns, ...r.knowns]) for (const t of u.parts) if (t.body === b && t.r) { if (u.spread) { collect(T, u.spread.p); collect(T, u.spread.q) } else { collect(T, t.r); collect(N, t.r) } }
-  const C = bodyOf(s, b), sh = C.shape ?? [], out = { lines: [], circles: [], dots: N }
+  const C = bodyOf(s, b), sh = C.shape ?? [], out = { lines: [], dots: N }
   if (T.length < 2 && C.type === 'particle' || !T.length) return out
   if (C.line) return { ...out, lines: C.line.flatMap(l => l.slice(1).map((p, i) => [pt(l[i]), pt(p)])) }
   let extent = Math.max(0, ...T.flatMap(p => T.map(q => len(sub(p, q)))))
@@ -28,7 +28,7 @@ export function skeleton(s, r, b) {
   let segs = el
   if (held.length < 2 || !el.some(e => e.k.length > 1) && el.length < 2) {
     const d = sh.find(q => q.disk && T.some(p => { const L = len(sub(p, pt(q.disk))); return L < tol || Math.abs(L - num(q.r ?? 0)) < tol }))
-    if (d) return { ...out, circles: [{ c: pt(d.disk), r: num(d.r), n: d.axis ? pt(d.axis) : [0, 0, 1] }] }
+    if (d) { const c = pt(d.disk); return { ...out, wheel: true, lines: T.filter(p => len(sub(p, c)) > tol).map(p => [c, p]) } }
     // Plate and box: draw the outline
     const boxShape = sh.filter(q => q.box).map(q => ({ c: pt(q.box), z: q.size.map(num), a: q.turn && s.dim === 2 ? num(q.turn) * Math.PI / 180 : 0 })).sort((x, y) => y.z[0] * y.z[1] - x.z[0] * x.z[1])[0], lev = sh.find(q => q.plate)
     let outline = []
@@ -58,6 +58,34 @@ export function skeleton(s, r, b) {
   }
   for (const a of B) if (a.L > tol) out.lines.push([a.p, a.q])
   return out
+}
+
+/** Lines of several bodies isolated together. Members stay; pulleys and ropes inside the group appear only where they carry an outside force to a member. */
+export function groupSkeleton(s, r, bodies) {
+  const B = new Set(bodies); if (B.size < 2) return skeleton(s, r, [...B][0])
+  const flat = p => s.dim === 2 ? [p[0], p[1], 0] : p, pt = p => flat(typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => evaluate(p[i] ?? 0, r.scope))), Q = [...B].map(b => skeleton(s, r, b))
+  const base = Q.filter(q => !q.wheel).flatMap(q => q.lines), extra = Q.filter(q => q.wheel).flatMap(q => q.lines), dots = []
+  for (const c of s.connections) {
+    if (['link', 'cable'].includes(c.type) && B.has(c.a) && B.has(c.b)) base.push([pt(c.from), pt(c.to)])
+    if (c.type === 'rope') { const pulls = c.pulls.filter(p => B.has(p.body)).map(p => ({ at: pt(p.at), to: 'toward' in p ? pt(p.toward) : null })); for (const p of pulls) if (p.to && pulls.some(q => q !== p && len(sub(q.at, p.to)) < 1e-9)) extra.push([p.at, p.to]) }
+  }
+  // Points where a force from outside the group acts
+  for (const u of [...r.unknowns, ...r.knowns]) for (const t of u.parts) if (B.has(t.body) && t.r) {
+    if (u.spread) { dots.push(...[u.spread.p, u.spread.q].map(flat)); continue }
+    if (!u.parts.some(q => q !== t && B.has(q.body) && len(add(q.F ?? t.r, t.F ?? t.r)) < 1e-9 * Math.max(1, len(t.F ?? t.r)) && len(cross(sub(q.r, t.r), t.F ?? [0, 0, 0])) < 1e-9 * Math.max(1, len(q.r)) || q !== t && B.has(q.body) && !t.F && !q.F)) dots.push(flat(t.r))
+  }
+  const points = dots.filter((p, i) => dots.findIndex(q => len(sub(p, q)) < 1e-9) === i)
+  if (!base.length) return { lines: extra, dots: points }
+  const all = [...base, ...extra].flat(), tol = .004 * Math.max(...all.map(p => len(sub(p, all[0]))), 1e-9), same = (p, q) => len(sub(p, q)) < tol, onBase = p => base.some(l => len(sub(closestOn(p, l), p)) < tol), used = new Set()
+  for (const p of points) if (!onBase(p)) { // Shortest way over ropes and pulleys to a member
+    const queue = [{ p, way: [], L: 0 }], seen = []
+    while (queue.length) {
+      queue.sort((a, b) => a.L - b.L); const o = queue.shift(); if (seen.some(q => same(q, o.p))) continue; seen.push(o.p)
+      if (onBase(o.p)) { o.way.forEach(i => used.add(i)); break }
+      extra.forEach(([a, b], i) => { const n = same(a, o.p) ? b : same(b, o.p) ? a : null; if (n) queue.push({ p: n, way: [...o.way, i], L: o.L + len(sub(a, b)) }) })
+    }
+  }
+  return { lines: [...base, ...[...used].map(i => extra[i])], dots: points }
 }
 
 /** Does an arrow leaving p in direction d overlap the line of the part? */

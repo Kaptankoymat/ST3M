@@ -3,7 +3,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { evaluate } from './expression.mjs'
 import { G, bodyOf, cross, sub, len } from './solver.mjs'
-import { skeleton } from './skeleton.mjs'
+import { groupSkeleton } from './skeleton.mjs'
 
 const COLORS = { steel: 0x6d7f8d, navy: 0x2a3a49, light: 0xc3cdd4, orange: 0xf08a1d, teal: 0x159c8c, wood: 0xc08a52, red: 0xc8402f, blue: 0x3f78c9, green: 0x5c9458, concrete: 0xa9a59c, white: 0xf3f1ec, black: 0x23282d, yellow: 0xf0c33c }
 export const ARROW = { load: 0xe2541b, reaction: 0x7a4fd0, tension: 0x1f6fe0, compression: 0xd1264f, neutral: 0x7b8790 }
@@ -13,7 +13,7 @@ const UP = V(0, 1, 0), MIN_ARROW = .3, MAX_ARROW = 2.7
 /** "T_AC 102 N" → T, subscript AC, then the value */
 export function subscript(e, text) {
   for (const w of String(text).split(/(\s+|[()·])/)) {
-    const m = /^([\p{L}Σ]{1,2})_([\p{L}\p{N},]+)$/u.exec(w)
+    const m = /^([\p{L}Σ]{1,2}'*)_([\p{L}\p{N},]+)$/u.exec(w)
     if (m) { const b = document.createElement('sub'); b.textContent = m[2]; e.append(m[1], b) } else e.append(w)
   }
   return e
@@ -36,7 +36,7 @@ export function createView(host, handlers = {}) {
     if (!mats.has(k)) mats.set(k, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...(flat ? { depthTest: false } : { roughness: .62, metalness: .08 }) }))
     return mats.get(k)
   }
-  let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0
+  let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], tips = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0
 
   const m3 = a => V(a[axisOrder[0]], a[axisOrder[1]], a[axisOrder[2]])
   const fromView = v => { const o = []; [v.x, v.y, v.z].forEach((x, i) => { o[axisOrder[i]] = x }); return o }
@@ -148,6 +148,11 @@ export function createView(host, handlers = {}) {
   const ropeLength = x => x === true ? .4 * bodyExtent : num(x)
   function drawConnection(c, rk) {
     if (c.type === 'link' || c.type === 'cable') return drawMember(c, rk)
+    if (c.type === 'rope' && c.wraps) { // Straight parts between the pulleys, arcs around them
+      for (const p of c.pulls) if ('toward' in p) addRod(world, pos(pt(p.at)), pos(pt(p.toward)), .026, rk ?? COLORS.navy)
+      for (const w of c.wraps) { const o = pt(w.c), r = num(w.r), angle = p => Math.atan2(pt(p)[1] - o[1], pt(p)[0] - o[0]), a = angle(w.from), full = 2 * Math.PI, sweep = w.s * (((w.s * (angle(w.to) - a)) % full + full) % full), at = t => pos([o[0] + r * Math.cos(a + sweep * t), o[1] + r * Math.sin(a + sweep * t), 0]), n = Math.max(2, Math.ceil(Math.abs(sweep) * 8)); for (let i = 0; i < n; i++) addRod(world, at(i / n), at((i + 1) / n), .026, rk ?? COLORS.navy) }
+      return
+    }
     if (c.type === 'rope') { const seg = c.route ? c.route.map(p => pos(pt(p))) : null; if (seg) for (let i = 1; i < seg.length; i++) addRod(world, seg[i - 1], seg[i], .026, rk ?? COLORS.navy); else for (const p of c.pulls) if ('toward' in p) addRod(world, pos(pt(p.at)), pos(pt(p.toward)), .026, rk ?? COLORS.navy); return }
     if (c.type === 'force' || c.type === 'moment') return
     const p = pos(pt(c.at))
@@ -185,7 +190,7 @@ export function createView(host, handlers = {}) {
     const A = boundsOf(allPoints()), extent = z => Math.max(z.x / 6.4, z.y / 3.9, z.z / 5, 1e-9)
     let horizontal = false; ctr = A.c; k = 1 / extent(A.z); let z = A.z.clone().multiplyScalar(k)
     // If a small part is selected, move closer; the direction stays the same
-    if (iso) { const ps = [...iso].flatMap(b => { const q = skeleton(s, r, b); return [...contactsOf(b), ...q.lines.flat(), ...q.circles.flatMap(d => [-1, 1].flatMap(t => [0, 1, 2].map(i => d.c.map((x, j) => x + (i === j ? t * d.r : 0)))))] }), B = boundsOf(ps); horizontal = s.dim === 2 && [...r.unknowns, ...r.knowns].some(u => u.parts.some(t => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6)); ctr = B.c; k = Math.min(1 / Math.max(extent(B.z), horizontal ? B.z.x / 4.8 : 0, 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) }
+    if (iso) { const q = groupSkeleton(s, r, iso), ps = [...q.dots, ...q.lines.flat(), ...(q.dots.length ? [] : [...iso].flatMap(contactsOf))], B = boundsOf(ps); horizontal = s.dim === 2 && [...r.unknowns, ...r.knowns].some(u => u.parts.some(t => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6)); ctr = B.c; k = Math.min(1 / Math.max(extent(B.z), horizontal ? B.z.x / 4.8 : 0, 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) }
     // Leave room for arrows and labels that stick out sideways in the free body
     if (handlers.freeBody) { viewWidth = Math.max(5.6, Math.max(z.x, z.z * .9) + (horizontal ? 7.6 : 3.9)); viewHeight = Math.max(4.8, z.y + 4.2); sideRoom = horizontal ? z.x + 4.4 : 0; return keepView && !headOn() ? resize() : recenter() }
     viewWidth = Math.max(5.6, Math.max(z.x, z.z * .9) + 3.3); viewHeight = Math.max(4.8, z.y + 4)
@@ -195,21 +200,14 @@ export function createView(host, handlers = {}) {
   /** Free body: no volume and no surroundings, only the line of the part and the points where forces act. */
   function drawLines(iso) {
     const m = getComputedStyle(host).color.match(/[\d.]+/g)?.slice(0, 3).map(Number), ink = m?.length === 3 ? m[0] << 16 | m[1] << 8 | m[2] : ARROW.neutral, stroke = (a, b, w = .032) => addRod(world, a, b, w, ink)
-    for (const b of iso) {
-      const q = skeleton(S, R, b); owner = b
-      for (const [x, y] of q.lines) stroke(pos(x), pos(y))
-      for (const c of q.circles) { const o = mesh(world, new T.TorusGeometry(c.r * k, .026, 8, 72), ink, pos(c.c)); o.quaternion.setFromUnitVectors(V(0, 0, 1), m3(c.n).normalize()) }
-      for (const p of q.dots) addBall(world, pos(p), .06, ink)
-    }
-    owner = null
-    // Members and ropes between parts that were isolated together
-    for (const c of S.connections) if (['link', 'cable'].includes(c.type) && iso.has(c.a) && iso.has(c.b)) stroke(pos(flat2(pt(c.from))), pos(flat2(pt(c.to))), .02)
-      else if (c.type === 'rope' && c.pulls.filter(p => p.body && p.body !== 'ground').every(p => iso.has(p.body))) { const g = c.route ? c.route.slice(1).map((p, i) => [c.route[i], p]) : c.pulls.filter(p => 'toward' in p).map(p => [p.at, p.toward]); for (const [a, b] of g) stroke(pos(flat2(pt(a))), pos(flat2(pt(b))), .02) }
+    const q = groupSkeleton(S, R, iso)
+    for (const [x, y] of q.lines) stroke(pos(x), pos(y))
+    for (const p of q.dots) addBall(world, pos(p), .06, ink)
   }
   /** Directions of the lines and arrows leaving a point */
   function directionsFrom(p, d) {
     const o = [], P = flat2(p)
-    for (const b of d.iso) for (const [x, y] of skeleton(S, R, b).lines) { const L = len(sub(y, x)); if (len(cross(sub(P, x), sub(y, x))) < .01 * L * L) for (const q of [x, y]) if (len(sub(q, P)) > .02 * L && len(sub(P, x)) + len(sub(P, y)) < 1.01 * L) o.push(sub(q, P)) }
+    for (const [x, y] of groupSkeleton(S, R, d.iso).lines) { const L = len(sub(y, x)); if (len(cross(sub(P, x), sub(y, x))) < .01 * L * L) for (const q of [x, y]) if (len(sub(q, P)) > .02 * L && len(sub(P, x)) + len(sub(P, y)) < 1.01 * L) o.push(sub(q, P)) }
     for (const c of S.connections) if (['link', 'cable'].includes(c.type) && d.iso.has(c.a) && d.iso.has(c.b)) { const a = flat2(pt(c.from)), b = flat2(pt(c.to)); if (len(sub(a, P)) < 1e-9) o.push(sub(b, a)); if (len(sub(b, P)) < 1e-9) o.push(sub(a, b)) }
     for (const q of d.arrows ?? []) if (len(sub(flat2(q.p), P)) < 1e-9) o.push(q.into ? q.F.map(x => -x) : q.F)
     return o
@@ -222,7 +220,10 @@ export function createView(host, handlers = {}) {
   }
   /** Where a dimension without "offset" goes: the nearest side of the figure that is empty, one row further out if a dimension is already there. */
   function freeOffset(a, b, placed) {
-    const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, .5), all = allPoints().map(pos), away = d => Math.max(...all.map(p => p.dot(d))) - mid.dot(d)
+    const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, .5), all = allPoints().map(pos), half = a.distanceTo(b) / 2
+    // A wall or floor counts only where the dimension runs along it
+    const blocks = S.dim === 2 ? (S.scenery ?? []).filter(q => q.box && !q.turn).map(q => ({ c: pos(pt(q.box)), z: q.size.map(x => num(x) * k / 2) })).filter(q => Math.abs(q.c.clone().sub(mid).dot(u)) < half + Math.abs(u.x) * q.z[0] + Math.abs(u.y) * q.z[1] - .1) : []
+    const away = d => Math.max(...all.map(p => p.dot(d)), ...blocks.map(q => q.c.dot(d) + Math.abs(d.x) * q.z[0] + Math.abs(d.y) * q.z[1])) - mid.dot(d)
     const sides = S.dim === 2 ? [V(u.y, -u.x), V(-u.y, u.x)] : [V(0, -1, 0), V(0, 0, 1), V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0)].filter(d => Math.abs(d.dot(u)) < .3).map(d => d.addScaledVector(u, -d.dot(u)).normalize())
     if (S.dim === 2 && (sides[0].y > .01 || Math.abs(sides[0].y) <= .01 && sides[0].x < 0)) sides.reverse()
     const need = d => away(d) + (S.dim === 3 && d.y > .9 ? 1.2 : 0), d = sides.reduce((x, y) => need(y) < need(x) - .25 ? y : x); let L = Math.min(1.7, Math.max(0, away(d)) + .6)
@@ -242,7 +243,7 @@ export function createView(host, handlers = {}) {
   /** d: { iso, selected, arrows, moments, spreadLoads, rings, cut } — iso: free-body pane */
   function draw(s, r, d) {
     S = s; R = r
-    world.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose() }); world.clear(); overlay.replaceChildren(); labels = []; handles = []; order = 1
+    world.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose() }); world.clear(); overlay.replaceChildren(); labels = []; handles = []; tips = []; order = 1
     floorY = Math.min(...Object.values(r.P).map(p => pos(p).y))
     const peak = Math.max(1e-9, ...r.unknowns.map(u => Math.abs(u.value)))
     if (s.dim === 3) { const g = new T.GridHelper(16, 16, 0x8c98a2, 0x8c98a2); g.material.transparent = true; g.material.opacity = d.iso ? .1 : .2; g.position.y = floorY - .12; world.add(g) }
@@ -274,6 +275,7 @@ export function createView(host, handlers = {}) {
       const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on), e = arrow(p, f, L, ARROW[o.kind], o.into)
       const out = o.into ? n.clone().negate() : n
       const h = o.into ? e : e.clone().addScaledVector(n, .2)
+      if (!o.into) tips.push(e.clone().addScaledVector(n, -.08))
       // The name of an arrow that overlaps the line goes next to it
       const isFlat = Math.abs(n.x) >= Math.abs(n.y)
       const tagEl = o.aside ? tag(p.clone().addScaledVector(out, L * .85), o.title, 'force', 3, isFlat ? 0 : 44, isFlat ? -17 : 0, ARROW[o.kind], o.key) : tag(o.grab ? h.clone().addScaledVector(out, .15) : e, o.title, 'force', 3, 0, 0, ARROW[o.kind], o.key, out); if (o.grab) makeEditable(tagEl, 'load', o.key)
@@ -303,7 +305,7 @@ export function createView(host, handlers = {}) {
         const A = pt(o.from), B = pt(o.to), of = o.offset, f = of ? m3([of[0], of[1], of[2] ?? 0]) : freeOffset(pos(A), pos(B), placed), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > .7 ? V(.12, 0, 0) : V(0, .12, 0)
         if (a.distanceTo(b) < .05) continue
         addRod(world, a, b, .011, ARROW.neutral); for (const p of [a, b]) addRod(world, p.clone().sub(t), p.clone().add(t), .011, ARROW.neutral)
-        const tagEl = tag(a.clone().lerp(b, .5), o.text ?? len(sub(B, A)).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (s.units?.length ?? 'm'), 'dim', 1); if (d.editable?.measure.has(i)) makeEditable(tagEl, 'dim', i)
+        const tagEl = tag(a.clone().lerp(b, .5), o.text ?? len(sub(B, A)).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (s.units?.length ?? 'm'), 'dim', 1); labels.at(-1).along = [a, b, f]; if (d.editable?.measure.has(i)) makeEditable(tagEl, 'dim', i)
       }
     }
     for (const [i, o] of (s.angles ?? []).entries()) {
@@ -343,14 +345,18 @@ export function createView(host, handlers = {}) {
     if (!S) return
     ren.render(scene, cam)
     S.dim === 3 ? drawAxes() : host.querySelector('.axes')?.remove()
-    const w = host.clientWidth, h = host.clientHeight, put = handles.map(q => { const [X, Y] = toScreen(q.e); return { X, Y, a: 8, b: 8 } }), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
+    const w = host.clientWidth, h = host.clientHeight, put = [...handles.map(q => [toScreen(q.e), 8]), ...tips.map(q => [toScreen(q), 4])].map(([[X, Y], a]) => ({ X, Y, a, b: a })), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
     for (const l of [...labels].sort((a, b) => b.on - a.on)) {
       const q = l.p.clone().project(cam); let x = (1 + q.x) * w / 2 + l.dx, y = (1 - q.y) * h / 2 + l.dy
       if (l.pinned) { l.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; continue }
       l.e.hidden = false
       const a = l.e.offsetWidth / 2 + 2, b = l.e.offsetHeight / 2 + 1
+      // A dimension shorter than its number: the number moves outside, so the line stays visible
+      if (l.along) { const [p, q] = l.along.slice(0, 2).map(toScreen), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n < Math.abs(q[0] - p[0]) / (n || 1) * 2 * a + Math.abs(q[1] - p[1]) / (n || 1) * 2 * b + 14) { const o = l.along[2].clone().transformDirection(cam.matrixWorldInverse), h = Math.hypot(o.x, o.y); if (h > .1) { x += o.x / h * (a + 4); y -= o.y / h * (b + 6) } } }
       if (l.direction) { const y3 = l.direction.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(y3.x, y3.y); if (n > .15) { x += Math.max(-1, Math.min(1, y3.x / n * 2)) * (a + 5); y -= y3.y / n * (b + 5) } else y -= b + 8 }
-      l.e.hidden = !slots.some(([ox, oy]) => {
+      // The name of an arrow gives way sideways or further out, not back over its own arrow
+      let order = slots; if (l.direction) { const v = l.direction.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(v.x, v.y) || 1, cost = ([ox, oy]) => { const h = Math.hypot(ox, oy); return h ? h - 34 * (ox * v.x - oy * v.y) / n / h : -99 }; order = [...slots].sort((p, q) => cost(p) - cost(q)) }
+      l.e.hidden = !order.some(([ox, oy]) => {
         const X = Math.max(a + 4, Math.min(w - a - 4, x + ox)), Y = Math.max(b + 4, Math.min(h - b - 4, y + oy))
         if (put.some(r => Math.abs(r.X - X) < r.a + a && Math.abs(r.Y - Y) < r.b + b)) return false
         put.push({ X, Y, a, b }); l.e.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%)`; return true
@@ -358,7 +364,7 @@ export function createView(host, handlers = {}) {
     }
   }
   /** The previous scene must not stay on screen while a new model is being built. */
-  const wipe = () => { world.clear(); overlay.replaceChildren(); labels = []; handles = []; ren.render(scene, cam) }
+  const wipe = () => { world.clear(); overlay.replaceChildren(); labels = []; handles = []; tips = []; ren.render(scene, cam) }
   const highlight = key => { for (const e of overlay.children) e.classList.toggle('lit', !!key && e.dataset.key === key) }
 
   // --- Grab and pull

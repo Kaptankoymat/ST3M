@@ -40,3 +40,26 @@ test('A plain "force" written over a short form replaces it', () => {
 test('While building, a load waits until the point it pulls towards has arrived', () => {
   const s = pipe(), { E, ...points } = s.points; assert.ok(!draft({ ...s, points }).items.some(o => o.k === 'l:T_CE')); assert.ok(draft(s).items.some(o => o.k === 'l:T_CE'))
 })
+
+const frame = () => JSON.parse(readFileSync(new URL('./scenes/pulley-frame.json', import.meta.url)))
+test('Rope over two pulleys: tangent points and pins agree with a moment balance worked out by hand', () => {
+  for (const vals of [{}, { r: .1 }, { h: .9, r: .15 }]) {
+    const s = frame(), v = { m: 40, h: .5, r: .12, ...vals }, r = solve(s, v), W = v.m * 9.81
+    near(r.scope['T.T'], W)
+    // Whole system about D; then member DEC about C, where the rope pulls straight up at E
+    near(r.scope['A.fx'], -W * (1.2 + v.r) / v.h); near(r.scope['D.fy'], -W * (1.2 - .7 + v.r) / 1.2); near(r.scope['A.fy'] + r.scope['D.fy'], W)
+    const q = expandShorthand(s), touch = q.connections.find(c => c.id === 'T').wraps
+    assert.equal(touch.length, 2); assert.equal(q.pulleys, undefined); assert.ok(expandShorthand(q).connections.length === q.connections.length)
+    const rope = r.unknowns.find(u => u.key === 'T.T').parts, P = { B: r.P.B, C: r.P.C }
+    for (const t of rope) if (P[t.body]) { const d = [t.r[0] - P[t.body][0], t.r[1] - P[t.body][1]]; near(Math.hypot(...d), v.r); assert.ok(Math.abs(d[0] * t.F[0] + d[1] * t.F[1]) < 1e-9) }
+  }
+})
+test('Rope crossing between pulleys that turn in opposite directions, and under a moving pulley', () => {
+  const s = { dim: 2, points: { M: [0, 0], N: [4, 0], Z: [8, 1] }, bodies: { k: 'particle' }, pulleys: { M: { r: 1 }, N: { r: .5 } }, connections: [{ id: 'T', type: 'rope', path: [{ weight: 100 }, { over: 'M', turn: 'cw' }, { over: 'N', turn: 'ccw' }, { at: 'Z' }] }, { id: 'K', type: 'pin', at: 'Z', a: 'k' }] }, r = solve(s), t = r.unknowns.find(u => u.key === 'T.T').parts.find(q => q.body === 'M' && q.F[0] > .1)
+  near(Math.abs(t.F[1]), 1.5 / 4); near(r.scope['T.T'], 100)
+  const m = solve({ dim: 2, points: { H: [0, 0], F: [1, 3], A: [0, 3] }, bodies: { hook: 'particle' }, pulleys: { H: { r: .5, on: 'hook' }, F: { r: .5 } }, connections: [{ id: 'T', type: 'rope', path: [{ at: [-.5, 3] }, { over: 'H', turn: 'ccw' }, { over: 'F', turn: 'cw' }, { weight: 60 }] }], loads: [{ body: 'hook', at: 'H', force: [0, -120] }] })
+  near(m.scope['T.T'], 60)
+})
+test('Clear messages for a rope that cannot be followed', () => {
+  const s = frame(); s.connections[2].path[1].turn = 'left'; assert.throws(() => solve(s), /cw/); s.connections[2].path[1].over = 'Q'; assert.throws(() => solve(s), /pulleys/)
+})
