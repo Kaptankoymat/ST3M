@@ -36,7 +36,7 @@ export function gorunumKur(host, olay = {}) {
     if (!mats.has(k)) mats.set(k, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...(flat ? { depthTest: false } : { roughness: .62, metalness: .08 }) }))
     return mats.get(k)
   }
-  let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false
+  let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false, yanPay = 0
 
   const m3 = a => V(a[sira3[0]], a[sira3[1]], a[sira3[2]])
   const geri = v => { const o = []; [v.x, v.y, v.z].forEach((x, i) => { o[sira3[i]] = x }); return o }
@@ -163,7 +163,7 @@ export function gorunumKur(host, olay = {}) {
     // Küçük bir parça seçildiyse ona yaklaş; yön aynı kalır
     if (iso) { const ps = [...iso].flatMap(b => { const q = iskelet(s, r, b); return [...temaslar(b), ...q.cizgi.flat(), ...q.daire.flatMap(d => [-1, 1].flatMap(t => [0, 1, 2].map(i => d.c.map((x, j) => x + (i === j ? t * d.r : 0)))))] }), B = kapsa(ps); yatay = s.dim === 2 && [...r.unknowns, ...r.knowns].some(u => u.parts.some(t => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6)); ctr = B.c; k = Math.min(1 / Math.max(boy(B.z), yatay ? B.z.x / 4.8 : 0, 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) }
     // Serbest cisimde yanlara uzanan oklara ve adlarına yer kalsın
-    if (olay.serbest) { gen = Math.max(5.6, Math.max(z.x, z.z * .9) + (yatay ? 7.6 : 3.9)); yuk = Math.max(4.8, z.y + 4.2); return acikalsin ? boyutla() : ortala() }
+    if (olay.serbest) { gen = Math.max(5.6, Math.max(z.x, z.z * .9) + (yatay ? 7.6 : 3.9)); yuk = Math.max(4.8, z.y + 4.2); yanPay = yatay ? z.x + 4.4 : 0; return acikalsin && !karsidan() ? boyutla() : ortala() }
     gen = Math.max(5.6, Math.max(z.x, z.z * .9) + 3.3); yuk = Math.max(4.8, z.y + 4)
     acikalsin ? boyutla() : ortala()
   }
@@ -286,7 +286,7 @@ export function gorunumKur(host, olay = {}) {
   // --- Kamera
   function boyutla() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return
-    const a = w / h, t = Math.max(gen / a, yuk) / 2
+    const a = w / h, en = yanPay ? Math.max(5.6, yanPay / (1 - Math.min(.45, 200 / w))) : gen, t = Math.max(en / a, yuk) / 2
     cam.top = t; cam.bottom = -t; cam.left = -t * a; cam.right = t * a; cam.updateProjectionMatrix(); ren.setSize(w, h); render()
   }
   let on_ = false
@@ -358,5 +358,5 @@ export function gorunumKur(host, olay = {}) {
   }
   host.addEventListener('pointerup', birak, true); host.addEventListener('pointercancel', birak, true)
   new ResizeObserver(boyutla).observe(host)
-  return { ciz, cerceve, temizle, ortala, esle, isaretle, tutamaklar: () => tutamak.map(t => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) }
+  return { karsidan: () => Math.abs(cam.position.x) + Math.abs(cam.position.y) < 1e-6, ciz, cerceve, temizle, ortala, esle, isaretle, tutamaklar: () => tutamak.map(t => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) }
 }

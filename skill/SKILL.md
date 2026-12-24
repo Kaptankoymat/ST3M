@@ -1,6 +1,6 @@
 ---
 name: statik-atolyesi
-description: Statik (mühendislik mekaniği) sorusunu 3B simülasyona çevirir. Solda sistem, sağda aynı açıyla serbest cisim diyagramı durur; öğrenci kuvvetleri tutup çeker, tepkiler canlı değişir. Öğrenci bir statik sorusu, fotoğrafı ya da ders notu paylaşıp "bu soruyu modelle", "3B göster", "serbest cisim diyagramını anlamadım", "bu kirişi / kafesi / çerçeveyi / makarayı görmek istiyorum" dediğinde kullan; uygulamanın adı geçmese de kullan. Mesnet tepkileri, denge, kafes, çerçeve ve makine, kablo, yay, 3B denge, kesme ve moment diyagramı konularını kapsar. Also use for statics problems in English, such as "model this statics problem", free-body diagrams, trusses, frames, beams, shear and moment diagrams.
+description: Statik (mühendislik mekaniği) sorusunu elle oynanabilen bir modele çevirir; solda 3B sistem, sağda sade serbest cisim diyagramı. Öğrenci bir statik sorusu, fotoğrafı ya da ders notu paylaşıp "bu soruyu modelle", "3B göster", "serbest cisim diyagramını çiz", "anlamadım", "bu kirişi / kafesi / çerçeveyi / makarayı görmek istiyorum" dediğinde kullan; uygulamanın adı geçmese de kullan. Mesnet tepkileri, denge, kafes, çerçeve ve makine, makara, kablo, yay, 3B denge, kesme ve moment diyagramını kapsar. Sürtünme, ağırlık merkezi, atalet momenti, dinamik ve termodinamik için kullanma. Also use for statics problems in English, such as "model this statics problem", free-body diagrams, trusses, frames, beams, shear and moment diagrams.
 ---
 
 # Statik Atölyesi

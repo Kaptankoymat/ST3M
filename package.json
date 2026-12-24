@@ -1,9 +1,9 @@
 {
   "name": "statik-atolyesi",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "private": true,
   "type": "module",
-  "description": "Statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude skill'i",
+  "description": "ST3M, System To 3D Model: mühendislik sorularını elle oynanabilen modellere çeviren Claude skill'leri. İlk atölye: statik.",
   "scripts": {
     "build": "node scripts/derle.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"

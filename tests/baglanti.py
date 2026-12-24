@@ -29,6 +29,7 @@ async def main():
             await g.wait_for_timeout(3600); await cek('1b'); n = await g.locator('#adimlar li').count()
             await yaz(g, 'sahne/2', B[1]); await g.wait_for_timeout(3900); await cek('2'); assert await g.locator('#adimlar li').count() > n
             await yaz(g, 'sahne/3', B[2]); await g.wait_for_timeout(1900); assert not await g.locator('#kurulum').is_visible(); await cek('3')
+            if s['dim'] == 2: assert await g.evaluate('__statik.sc.karsidan()'), f
             t = next(x for x in await g.evaluate('__statik.sis.tutamaklar()') if x['tip'] == 'uc'); kt = await g.locator('#sis canvas').bounding_box(); x, y = kt['x'] + t['xy'][0], kt['y'] + t['xy'][1]
             once = (await durum(g))['cevap']; await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x + 4, y + 25); await g.wait_for_timeout(60); await g.mouse.up(); await g.wait_for_timeout(60)
             cekili = (await durum(g))['cevap']; assert cekili != once

@@ -1,6 +1,8 @@
-# ST3M
+# ST3M (System To 3D Model)
 
-Statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude skill'i. En önemli iş: serbest cisim diyagramının sistemle örtüşmesi ve bakınca anlaşılması. Ekranı sade tut; soru-cevap adımı ekleme.
+Mühendislik sorularını elle oynanabilen modellere çeviren atölyeler. İlki Statik Atölyesi, sırada termodinamik var.
+
+Statik Atölyesi: statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude skill'i. En önemli iş: serbest cisim diyagramının sistemle örtüşmesi ve bakınca anlaşılması. Ekranı sade tut; soru-cevap adımı ekleme.
 
 - Kaynak `src/` içinde. `skill/scripts`, `skill/assets` ve `skill/ornekler` derleme çıktısıdır, elle değiştirme; `npm run build` üretir.
 - Her değişiklikten sonra `npm test`. Arayüz değiştiyse `python3 tests/tarayici.py` ve `python3 tests/baglanti.py`.

@@ -1,76 +1,54 @@
 # ST3M
 
-This project is created for engineering students who wants to learn the systems more clear with ai. It is a skill which helps to create a basic 3d model and free body diagram of your systems.
+**System To 3D Model.** Mühendislik öğrencileri için: derste gördüğün sistemi yapay zekâyla elinle oynayabileceğin bir modele çevirir.
 
-**Statik Atölyesi**, bu projenin ilk parçası: Claude'a bir statik sorusu gönderirsin, o soruyu elinle çekip oynayabileceğin bir 3B modele çevirir.
+*Türkçe · [English](README.en.md)*
 
-![Sistem ve serbest cisim yan yana](docs/ekran.png)
+![Vinç modeli parça parça kuruluyor, sonra yük çekiliyor ve kol boyu değiştiriliyor](docs/tanitim.gif)
 
-- **Solda sistem, sağda serbest cisim.** Solda 3B model, sağda ders kitabındaki gibi sade çizgiler ve oklar. 3B sorularda ikisi birlikte döner.
-- **Kuvveti tut, çek.** Ucundan çekince büyür ve döner, noktasından tutunca parça boyunca kayar. Mesnet tepkileri ve çubuk kuvvetleri anında değişir.
-- **Sayıya tıkla, değiştir.** Altı noktalı her değerin (yük, ölçü, açı, kütle) üstüne yenisini yazabilirsin; `28*g` gibi işlemler de olur.
-- **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüm ya da kesim, istersen bütün düzenek.
-- **Kurulurken izle.** Claude soruyu modellerken parçalar sayfanda tek tek yerine oturur, son parçayla birlikte kuvvetler açılır.
-- **Renkler:** turuncu verilen yük, mor mesnet tepkisi, mavi çekme, kırmızı bası.
+| Atölye | Durum |
+|---|---|
+| **Statik Atölyesi** | Kullanılabilir |
+| Termodinamik | Sırada |
+| Diğer dersler | [Fikrini yaz](https://github.com/Kaptankoymat/ST3M/issues) |
 
-## Kullanım
+## Statik Atölyesi
 
-**Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Her soru sana ait, özel bir sayfada açılır. Skill her oturumda uygulamanın güncel dosyalarını bu depodan alır; yeniden kurman gerekmez.
+Sorunun fotoğrafını Claude'a gönderirsin. Solda sistemin 3B modeli, sağda ders kitabındaki gibi sade bir serbest cisim diyagramı açılır.
 
-**Claude olmadan:** [skill/assets/statik-atolyesi.html](skill/assets/statik-atolyesi.html) dosyasını indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
+- **Kuvveti ucundan tut, çek.** Tepkiler ve çubuk kuvvetleri anında değişir.
+- **Sayıya tıkla, yenisini yaz.** Yük, ölçü, açı, kütle. `28*g` gibi işlemler de olur.
+- **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüme ya da kesime bakabilirsin.
+- **Renge bak.** Turuncu verilen yük, mor mesnet tepkisi, mavi çekme, kırmızı bası.
 
-## Modeller nereden geliyor?
+### Başla
 
-Claude şekle bakıp kısa bir sahne dosyası yazar: noktalar, cisimler, bağlantılar, yükler. Mafsal, çubuk, kablo, makara gibi yapı taşlarının nasıl çizileceğini ve hesaplanacağını uygulama bilir.
+1. [statik-atolyesi.skill](https://github.com/Kaptankoymat/ST3M/raw/main/statik-atolyesi.skill) dosyasını indir.
+2. Claude'a skill olarak yükle ([nasıl yapılır?](https://support.claude.com/en/articles/12512180-use-skills-in-claude)).
+3. Sorunun fotoğrafını at, "bu soruyu modelle" de.
 
-Kurulan model hatırlanır. Aynı düzenek yeniden gelirse Claude yalnız farkları yazar:
+Her soru yalnız senin gördüğün, ayrı bir sayfada açılır. Skill uygulamanın güncel dosyalarını bu depodan kendisi alır.
 
-1. Yeni model **3 soru** boyunca akılda kalır.
-2. Bu sürede kullanılırsa **10 soru** daha kalır.
-3. O 10 soruda 2 kez daha kullanılırsa **kalıcı** olur.
-4. Süresi dolan silinmez, arşive iner; gerekirse oradan geri gelir.
+Claude kullanmadan denemek için [bu dosyayı](https://github.com/Kaptankoymat/ST3M/raw/main/skill/assets/statik-atolyesi.html) indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
 
-Hafıza sana ait ayrı bir sayfada durur, başkası görmez. Sayımı kod yapar ([src/hafiza.mjs](src/hafiza.mjs)).
-
-## Neye güvenebilirsin?
-
-Modeli yapay zekâ kurar, sayıları kod hesaplar. Kod her sahnede dengeyi ayrıca doğrular ve tek çözüm olup olmadığına bakar. Bu kontroller **şeklin yanlış okunmasını yakalayamaz.** Bu yüzden skill, ortam izin verirse ikinci bir modelle bağımsız kontrol yapar ve okuduğu verileri sana gösterir. "Soru ve okunan veriler" bölümünü şekille karşılaştır.
-
-## Kapsam
+### Hangi konular var?
 
 | Var | Henüz yok |
 |---|---|
-| Parçacık dengesi (2B, 3B), yay ve kablo | Sürtünme |
-| Rijit cisim dengesi (2B, 3B) | Ağırlık merkezi, atalet momenti |
-| Kafes: düğüm ve kesim yöntemi | Vektör toplama, kuvvet sistemi indirgeme |
-| Çerçeve, makine, makara | Eğri eksenli elemanda diyagram |
+| Parçacık ve rijit cisim dengesi, 2B ve 3B | Sürtünme |
+| Kafes: düğüm ve kesim yöntemi | Ağırlık merkezi, atalet momenti |
+| Çerçeve, makine, makara | Vektör toplama, kuvvet sistemi indirgeme |
+| Kablo ve yay | Eğri eksenli elemanda diyagram |
 | Düz kirişte N, V, M diyagramı | İngilizce arayüz |
 
-## Geliştirme
+### Sonuca ne kadar güvenebilirsin?
 
-Node.js 20 veya üstü gerekir.
+Modeli yapay zekâ kurar, **sayıları kod hesaplar** ve dengeyi ayrıca doğrular. Kodun yakalayamadığı tek şey şeklin yanlış okunmasıdır. Bu yüzden ortam izin verirse ikinci bir yapay zekâ aynı şekli bağımsız okur ve sonuçlar karşılaştırılır. Sen de ekrandaki "Soru ve okunan veriler" listesine bir göz at.
 
-```sh
-npm ci
-npm test          # derler ve çözücü testlerini çalıştırır
-```
+### Kullandıkça hızlanır
 
-Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `python3 tests/baglanti.py`.
+Kurulan model akılda tutulur, benzer soru gelince yalnız farklar yazılır. Yeni model 3 soru boyunca hatırlanır. O sırada yeniden kullanılırsa 10 soru daha kalır, bu 10 soruda 2 kez daha kullanılırsa kalıcı olur. Hafıza sana ait bir sayfada durur, başkası görmez.
 
-| Yer | İçerik |
-|---|---|
-| `src/motor.mjs` | Genel 2B/3B denge çözücüsü |
-| `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
-| `src/hafiza.mjs`, `src/parcalar.mjs` | Model hafızası, farkla yazma, hazır parçalar |
-| `src/taslak.mjs` | Canlı kurulum: yarım sahnenin çizilebilen kısmı |
-| `src/iskelet.mjs` | Serbest cismin sade çizgileri |
-| `src/deger.mjs` | Ekrandaki sayının üstüne yazma |
-| `src/hafiza.html` | Hatırlanan modellerin sayfası |
-| `src/gorunum.mjs` | İki pencereli Three.js görünümü ve çekme |
-| `src/uygulama.mjs`, `src/sayfa.html` | Arayüz ve canlı bağlantı |
-| `ornekler/` | Örnek sahneler |
-| `skill/` | Claude skill'i. `scripts/`, `assets/` ve `ornekler/` alt klasörlerini `npm run build` üretir |
+## Katkı
 
-Sahne biçimi [skill/references/sahne-dili.md](skill/references/sahne-dili.md) dosyasında. Hata ve fikirler için [issue aç](https://github.com/Kaptankoymat/ST3M/issues); yanlış modellenen bir soru bildiriyorsan sahne metnini de ekle ("Soru ekle → Açık sahneyi kopyala").
-
-Kitap ve ders notu sayfalarını repoya ekleme. Örnek soruları kendi cümlelerin ve kendi sayılarınla yaz.
+Yanlış modellenen bir soru gördüysen ya da fikrin varsa [issue aç](https://github.com/Kaptankoymat/ST3M/issues). Kodla ilgileniyorsan [CONTRIBUTING.md](CONTRIBUTING.md) dosyasından başla.

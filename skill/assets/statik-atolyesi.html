@@ -4646,7 +4646,7 @@ three/build/three.module.js:
       if (!mats.has(k2)) mats.set(k2, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...flat ? { depthTest: false } : { roughness: 0.62, metalness: 0.08 } }));
       return mats.get(k2);
     };
-    let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false;
+    let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false, yanPay = 0;
     const m3 = (a) => V(a[sira3[0]], a[sira3[1]], a[sira3[2]]);
     const geri = (v) => {
       const o = [];
@@ -4909,7 +4909,8 @@ three/build/three.module.js:
       if (olay2.serbest) {
         gen = Math.max(5.6, Math.max(z.x, z.z * 0.9) + (yatay ? 7.6 : 3.9));
         yuk = Math.max(4.8, z.y + 4.2);
-        return acikalsin ? boyutla() : ortala();
+        yanPay = yatay ? z.x + 4.4 : 0;
+        return acikalsin && !karsidan() ? boyutla() : ortala();
       }
       gen = Math.max(5.6, Math.max(z.x, z.z * 0.9) + 3.3);
       yuk = Math.max(4.8, z.y + 4);
@@ -5102,7 +5103,7 @@ three/build/three.module.js:
     function boyutla() {
       const w = host.clientWidth, h2 = host.clientHeight;
       if (!w || !h2) return;
-      const a = w / h2, t = Math.max(gen / a, yuk) / 2;
+      const a = w / h2, en = yanPay ? Math.max(5.6, yanPay / (1 - Math.min(0.45, 200 / w))) : gen, t = Math.max(en / a, yuk) / 2;
       cam.top = t;
       cam.bottom = -t;
       cam.left = -t * a;
@@ -5277,7 +5278,7 @@ three/build/three.module.js:
     host.addEventListener("pointerup", birak, true);
     host.addEventListener("pointercancel", birak, true);
     new ResizeObserver(boyutla).observe(host);
-    return { ciz: ciz2, cerceve, temizle, ortala, esle, isaretle: isaretle2, tutamaklar: () => tutamak.map((t) => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) };
+    return { karsidan: () => Math.abs(cam.position.x) + Math.abs(cam.position.y) < 1e-6, ciz: ciz2, cerceve, temizle, ortala, esle, isaretle: isaretle2, tutamaklar: () => tutamak.map((t) => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) };
   }
 
   // src/eski.mjs
