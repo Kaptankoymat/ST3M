@@ -141,6 +141,7 @@ var cismi = (s, b) => typeof s.bodies[b] === "string" ? { type: s.bodies[b] } : 
 function denetle(s) {
   need(s && typeof s === "object", "Sahne bir JSON nesnesi olmalı.");
   need(s.dim === 2 || s.dim === 3, '"dim" 2 veya 3 olmalı.');
+  need(s.up === void 0 || ["x", "y", "z"].includes(s.up), '"up" x, y veya z olmalı.');
   need(s.points && Object.keys(s.points).length, '"points" boş.');
   need(s.bodies && Object.keys(s.bodies).length, '"bodies" boş.');
   need(Array.isArray(s.connections) && s.connections.length, '"connections" boş.');
@@ -694,7 +695,7 @@ function parcalariAc(s) {
     const P = Object.hasOwn(s.parts ?? {}, q2.part) && s.parts[q2.part] || Object.hasOwn(parcalar_default, q2.part) && parcalar_default[q2.part];
     if (!Array.isArray(P)) throw Error(`"${q2.part}" diye bir parça yok.`);
     const at = typeof q2.at === "string" ? ["x", "y", "z"].map((e) => `${q2.at}.${e}`) : [0, 1, 2].map((i) => q2.at?.[i] ?? 0), k = q2.scale ?? 1;
-    const zup = s.dim === 3 && (s.up ?? "z") === "z", ek = (v) => zup ? [v[0], v[2] ?? 0, v[1]] : [v[0], v[1], v[2] ?? 0];
+    const up = s.dim === 3 ? s.up ?? "z" : "y", ek = (v) => ({ x: [v[1], v[2] ?? 0, v[0]], y: [v[0], v[1], v[2] ?? 0], z: [v[0], v[2] ?? 0, v[1]] })[up];
     const nokta = (v) => {
       if (!Array.isArray(v)) throw Error(`"${q2.part}" parçasında yalnız sayısal koordinat kullan.`);
       return ek([q2.flip ? `-(${v[0]})` : v[0], v[1], v[2]]).map((x, i) => `(${at[i]})+(${x})*(${k})`);

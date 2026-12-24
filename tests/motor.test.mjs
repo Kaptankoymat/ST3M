@@ -41,7 +41,7 @@ test('Bilinmeyen geometri: kosinus teoremiyle aynı', () => {
 })
 test('Hatalı sahneler anlaşılır biçimde reddedilir', () => {
   const s = kiris([{ body: 'k', at: 'C', force: [0, -10] }])
-  assert.throws(() => denetle({ ...s, dim: 4 }), /dim/)
+  assert.throws(() => denetle({ ...s, dim: 4 }), /dim/); assert.throws(() => denetle({ ...s, up: 'q' }), /up/)
   assert.throws(() => denetle({ ...s, connections: [{ id: 'A', type: 'pin', at: 'Z', a: 'k' }] }), /Z/)
   assert.throws(() => coz({ ...s, connections: [s.connections[0]] }), /dengede/)
   const iki = { ...s, connections: [s.connections[0], { id: 'B', type: 'pin', at: 'B', a: 'k' }] }

@@ -44,7 +44,7 @@ export function parcalariAc(s) {
     if (!Array.isArray(P)) throw Error(`"${q.part}" diye bir parça yok.`)
     const at = typeof q.at === 'string' ? ['x', 'y', 'z'].map(e => `${q.at}.${e}`) : [0, 1, 2].map(i => q.at?.[i] ?? 0), k = q.scale ?? 1
     // 3B'de z yukarıdır: parçanın y ekseni z'ye, x ekseni x'e gelir
-    const zup = s.dim === 3 && (s.up ?? 'z') === 'z', ek = v => zup ? [v[0], v[2] ?? 0, v[1]] : [v[0], v[1], v[2] ?? 0]
+    const up = s.dim === 3 ? s.up ?? 'z' : 'y', ek = v => ({ x: [v[1], v[2] ?? 0, v[0]], y: [v[0], v[1], v[2] ?? 0], z: [v[0], v[2] ?? 0, v[1]] })[up]
     const nokta = v => { if (!Array.isArray(v)) throw Error(`"${q.part}" parçasında yalnız sayısal koordinat kullan.`); return ek([q.flip ? `-(${v[0]})` : v[0], v[1], v[2]]).map((x, i) => `(${at[i]})+(${x})*(${k})`) }
     return P.map(e => {
       const o = { ...e }

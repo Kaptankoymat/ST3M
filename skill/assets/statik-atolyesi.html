@@ -4113,6 +4113,7 @@ three/build/three.module.js:
   function denetle(s2) {
     need(s2 && typeof s2 === "object", "Sahne bir JSON nesnesi olmalı.");
     need(s2.dim === 2 || s2.dim === 3, '"dim" 2 veya 3 olmalı.');
+    need(s2.up === void 0 || ["x", "y", "z"].includes(s2.up), '"up" x, y veya z olmalı.');
     need(s2.points && Object.keys(s2.points).length, '"points" boş.');
     need(s2.bodies && Object.keys(s2.bodies).length, '"bodies" boş.');
     need(Array.isArray(s2.connections) && s2.connections.length, '"connections" boş.');
@@ -4529,9 +4530,15 @@ three/build/three.module.js:
       if (!mats.has(k2)) mats.set(k2, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...flat ? { depthTest: false } : { roughness: 0.62, metalness: 0.08 } }));
       return mats.get(k2);
     };
-    let S, R, ctr = V(), k = 1, zup = false, labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1;
-    const m3 = (a) => zup ? V(a[1], a[2], a[0]) : V(a[0], a[1], a[2]);
-    const geri = (v) => zup ? [v.z, v.x, v.y] : [v.x, v.y, v.z];
+    let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1;
+    const m3 = (a) => V(a[sira3[0]], a[sira3[1]], a[sira3[2]]);
+    const geri = (v) => {
+      const o = [];
+      [v.x, v.y, v.z].forEach((x, i) => {
+        o[sira3[i]] = x;
+      });
+      return o;
+    };
     const pos = (a) => m3(a).sub(ctr).multiplyScalar(k);
     const ters = (v) => geri(v.clone().multiplyScalar(1 / k).add(ctr));
     const num = (x) => hesapla(x, R.scope ?? { g: G, ...R.vals });
@@ -4597,7 +4604,7 @@ three/build/three.module.js:
       }
       if (q.ball) top_(g, pos(pt(q.ball)), r2 ?? 0.15, c);
       if (q.box) {
-        const z = q.size.map((x) => num(x) * k), a = zup ? [z[1], z[2], z[0]] : z, m = kutu(g, pos(pt(q.box)), a[0], a[1], a[2] || 0.3, c);
+        const z = q.size.map((x) => num(x) * k), a = sira3.map((i) => z[i]), m = kutu(g, pos(pt(q.box)), a[0], a[1], a[2] || 0.3, c);
         if (q.turn) m.rotation.z = num(q.turn) * Math.PI / 180;
       }
       if (q.disk) {
@@ -4751,7 +4758,7 @@ three/build/three.module.js:
     function cerceve(s2, r2, iso) {
       S = s2;
       R = r2;
-      zup = s2.dim === 3 && (s2.up ?? "z") === "z";
+      sira3 = s2.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s2.up ?? "z"] : [0, 1, 2];
       const A = kapsa(hepsi()), boy2 = (z2) => Math.max(z2.x / 6.4, z2.y / 3.9, z2.z / 5, 1e-9);
       ctr = A.c;
       k = 1 / boy2(A.z);
@@ -5098,7 +5105,7 @@ three/build/three.module.js:
       const P = Object.hasOwn(s2.parts ?? {}, q2.part) && s2.parts[q2.part] || Object.hasOwn(parcalar_default, q2.part) && parcalar_default[q2.part];
       if (!Array.isArray(P)) throw Error(`"${q2.part}" diye bir parça yok.`);
       const at = typeof q2.at === "string" ? ["x", "y", "z"].map((e) => `${q2.at}.${e}`) : [0, 1, 2].map((i) => q2.at?.[i] ?? 0), k = q2.scale ?? 1;
-      const zup = s2.dim === 3 && (s2.up ?? "z") === "z", ek = (v) => zup ? [v[0], v[2] ?? 0, v[1]] : [v[0], v[1], v[2] ?? 0];
+      const up = s2.dim === 3 ? s2.up ?? "z" : "y", ek = (v) => ({ x: [v[1], v[2] ?? 0, v[0]], y: [v[0], v[1], v[2] ?? 0], z: [v[0], v[2] ?? 0, v[1]] })[up];
       const nokta = (v) => {
         if (!Array.isArray(v)) throw Error(`"${q2.part}" parçasında yalnız sayısal koordinat kullan.`);
         return ek([q2.flip ? `-(${v[0]})` : v[0], v[1], v[2]]).map((x, i) => `(${at[i]})+(${x})*(${k})`);

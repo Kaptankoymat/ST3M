@@ -21,6 +21,7 @@ export const cismi = (s, b) => typeof s.bodies[b] === 'string' ? { type: s.bodie
 export function denetle(s) {
   need(s && typeof s === 'object', 'Sahne bir JSON nesnesi olmalı.')
   need(s.dim === 2 || s.dim === 3, '"dim" 2 veya 3 olmalı.')
+  need(s.up === undefined || ['x', 'y', 'z'].includes(s.up), '"up" x, y veya z olmalı.')
   need(s.points && Object.keys(s.points).length, '"points" boş.')
   need(s.bodies && Object.keys(s.bodies).length, '"bodies" boş.')
   need(Array.isArray(s.connections) && s.connections.length, '"connections" boş.')

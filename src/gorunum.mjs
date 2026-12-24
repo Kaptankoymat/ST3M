@@ -35,10 +35,10 @@ export function gorunumKur(host, olay = {}) {
     if (!mats.has(k)) mats.set(k, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...(flat ? { depthTest: false } : { roughness: .62, metalness: .08 }) }))
     return mats.get(k)
   }
-  let S, R, ctr = V(), k = 1, zup = false, labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1
+  let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1
 
-  const m3 = a => zup ? V(a[1], a[2], a[0]) : V(a[0], a[1], a[2])
-  const geri = v => zup ? [v.z, v.x, v.y] : [v.x, v.y, v.z]
+  const m3 = a => V(a[sira3[0]], a[sira3[1]], a[sira3[2]])
+  const geri = v => { const o = []; [v.x, v.y, v.z].forEach((x, i) => { o[sira3[i]] = x }); return o }
   const pos = a => m3(a).sub(ctr).multiplyScalar(k)
   const ters = v => geri(v.clone().multiplyScalar(1 / k).add(ctr))
   const num = x => hesapla(x, R.scope ?? { g: G, ...R.vals })
@@ -78,7 +78,7 @@ export function gorunumKur(host, olay = {}) {
       for (const p of [ps[0], ps.at(-1)]) top_(g, p, r ?? .06, c)
     }
     if (q.ball) top_(g, pos(pt(q.ball)), r ?? .15, c)
-    if (q.box) { const z = q.size.map(x => num(x) * k), a = zup ? [z[1], z[2], z[0]] : z, m = kutu(g, pos(pt(q.box)), a[0], a[1], a[2] || .3, c); if (q.turn) m.rotation.z = num(q.turn) * Math.PI / 180 }
+    if (q.box) { const z = q.size.map(x => num(x) * k), a = sira3.map(i => z[i]), m = kutu(g, pos(pt(q.box)), a[0], a[1], a[2] || .3, c); if (q.turn) m.rotation.z = num(q.turn) * Math.PI / 180 }
     if (q.disk) { const o = pos(pt(q.disk)), n = m3(q.axis ? pt(q.axis) : [0, 0, 1]).normalize().multiplyScalar(w ? w / 2 : .13); mil(g, o.clone().sub(n), o.clone().add(n), r ?? .3, c); mil(g, o.clone().addScaledVector(n, -1.1), o.clone().addScaledVector(n, 1.1), (r ?? .3) * .2, RENK.navy) }
     if (q.plate) {
       const ps = q.plate.map(p => pos(pt(p))), t = w ?? .12, a = ps[1].clone().sub(ps[0]).normalize(), n = a.clone().cross(ps[2].clone().sub(ps[0])).normalize(), b = n.clone().cross(a)
@@ -154,7 +154,7 @@ export function gorunumKur(host, olay = {}) {
   function hepsi() { const o = sekilNoktalari(Object.keys(S.bodies)); for (const b of Object.keys(S.bodies)) o.push(...temaslar(b)); for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p)); return o }
   const kapsa = ps => { const b = new T.Box3(); ps.forEach(p => b.expandByPoint(m3(p))); return { c: b.getCenter(V()), z: b.getSize(V()) } }
   function cerceve(s, r, iso) {
-    S = s; R = r; zup = s.dim === 3 && (s.up ?? 'z') === 'z'
+    S = s; R = r; sira3 = s.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s.up ?? 'z'] : [0, 1, 2]
     const A = kapsa(hepsi()), boy = z => Math.max(z.x / 6.4, z.y / 3.9, z.z / 5, 1e-9)
     ctr = A.c; k = 1 / boy(A.z); let z = A.z.clone().multiplyScalar(k)
     // Küçük bir parça seçildiyse ona yaklaş; yön aynı kalır

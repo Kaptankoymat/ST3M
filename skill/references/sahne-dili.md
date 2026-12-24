@@ -8,7 +8,7 @@ Sahne tek bir JSON nesnesidir. Sayı beklenen her yere sayı ya da ifade yazıla
 
 - `dim`: `2` ya da `3`.
 - 2B: +x sağa, +y yukarı. Moment + saat yönünün tersi.
-- 3B: şekildeki eksenleri kullan (sağ el). z yukarı varsayılır; şekilde y yukarıysa `"up": "y"` yaz.
+- 3B: şekildeki eksenleri kullan (sağ el). z yukarı varsayılır; şekilde başka bir eksen yukarı bakıyorsa `"up": "y"` ya da `"up": "x"` yaz.
 - `units`: `{"force": "kN", "length": "m"}`. Bütün sahnede tek takım kullan. Kütle verildiyse ağırlığı `m*g` ile yaz; kN sahnesinde `m*g/1000`.
 
 ## Noktalar ve cisimler
