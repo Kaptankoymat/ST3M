@@ -1,0 +1,147 @@
+{
+ "v": 1,
+ "id": "antenna-mast",
+ "title": "Antenna mast",
+ "dim": 3,
+ "units": {
+  "force": "N",
+  "length": "m"
+ },
+ "question": "A 5 m antenna mast stands on a ball joint and is held at the top by two cables. The wind applies a 600 N horizontal force at the top. Find the cable tensions and the vertical reaction at the base.",
+ "given": [
+  "Mast 5 m, top point B",
+  "Cables anchored at C(4, -3, 0) and D(-4, -3, 0)",
+  "Wind force 600 N at B in the +y direction"
+ ],
+ "assumptions": [
+  "Ball joint at A",
+  "Mast and cables are weightless"
+ ],
+ "params": {
+  "F": {
+   "label": "Wind force",
+   "unit": "N",
+   "value": 600,
+   "min": 50,
+   "max": 1500,
+   "step": 25
+  },
+  "h": {
+   "label": "Mast height",
+   "unit": "m",
+   "value": 5,
+   "min": 3,
+   "max": 8,
+   "step": 0.25
+  },
+  "r": {
+   "label": "Cable anchor distance",
+   "unit": "m",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 0.25
+  }
+ },
+ "points": {
+  "A": [
+   0,
+   0,
+   0
+  ],
+  "B": [
+   0,
+   0,
+   "h"
+  ],
+  "C": [
+   4,
+   "-r",
+   0
+  ],
+  "D": [
+   -4,
+   "-r",
+   0
+  ]
+ },
+ "bodies": {
+  "mast": {
+   "type": "rigid",
+   "label": "Mast",
+   "shape": [
+    {
+     "cyl": [
+      "A",
+      "B"
+     ],
+     "r": 0.09,
+     "c": "steel"
+    },
+    {
+     "ball": "B",
+     "r": 0.15,
+     "c": "orange"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "A",
+   "type": "pin",
+   "at": "A",
+   "a": "mast",
+   "name": "Ball joint A"
+  },
+  {
+   "id": "BC",
+   "type": "cable",
+   "from": "B",
+   "to": "C",
+   "a": "mast",
+   "name": "Cable BC",
+   "label": "T_BC"
+  },
+  {
+   "id": "BD",
+   "type": "cable",
+   "from": "B",
+   "to": "D",
+   "a": "mast",
+   "name": "Cable BD",
+   "label": "T_BD"
+  }
+ ],
+ "loads": [
+  {
+   "id": "F",
+   "name": "Wind force",
+   "label": "F",
+   "body": "mast",
+   "at": "B",
+   "force": [
+    0,
+    "F",
+    0
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "name": "T_BC",
+   "of": "BC",
+   "comp": "T"
+  },
+  {
+   "name": "T_BD",
+   "of": "BD",
+   "comp": "T"
+  },
+  {
+   "name": "A_z",
+   "of": "A",
+   "comp": "fz"
+  }
+ ]
+}

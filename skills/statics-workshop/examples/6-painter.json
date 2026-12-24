@@ -1,0 +1,278 @@
+{
+ "v": 1,
+ "id": "painter-lift",
+ "title": "Painter lifting himself",
+ "dim": 2,
+ "units": {
+  "force": "N",
+  "length": "m"
+ },
+ "question": "A 70 kg painter stands on a 10 kg platform and holds himself up by pulling down a rope that passes over a fixed pulley on the ceiling. How hard must he pull, and how hard does he press on the platform?",
+ "given": [
+  "Painter 70 kg",
+  "Platform 10 kg",
+  "The rope runs from the platform over the ceiling pulley to the painter's hand"
+ ],
+ "assumptions": [
+  "The pulley is frictionless and weightless",
+  "Both rope segments are vertical"
+ ],
+ "params": {
+  "m": {
+   "label": "Painter mass",
+   "unit": "kg",
+   "value": 70,
+   "min": 45,
+   "max": 110,
+   "step": 1
+  },
+  "s": {
+   "label": "Platform mass",
+   "unit": "kg",
+   "value": 10,
+   "min": 2,
+   "max": 40,
+   "step": 1
+  }
+ },
+ "points": {
+  "E": [
+   0.35,
+   1.35
+  ],
+  "S": [
+   -0.05,
+   0.35
+  ],
+  "T": [
+   0.05,
+   0.3
+  ],
+  "K": [
+   0.05,
+   1.1
+  ],
+  "M": [
+   0.15,
+   3
+  ],
+  "M1": [
+   -0.05,
+   3
+  ],
+  "M2": [
+   0.35,
+   3
+  ]
+ },
+ "bodies": {
+  "painter": {
+   "type": "particle",
+   "label": "Painter",
+   "shape": [
+    {
+     "tube": [
+      [
+       0.05,
+       0.34
+      ],
+      [
+       0.05,
+       0.75
+      ]
+     ],
+     "r": 0.075,
+     "c": "navy"
+    },
+    {
+     "tube": [
+      [
+       0.05,
+       0.75
+      ],
+      [
+       0.05,
+       1.2
+      ]
+     ],
+     "r": 0.1,
+     "c": "orange"
+    },
+    {
+     "ball": [
+      0.05,
+      1.42
+     ],
+     "r": 0.12,
+     "c": "#e8b98f"
+    },
+    {
+     "tube": [
+      [
+       0.1,
+       1.15
+      ],
+      [
+       0.24,
+       1.08
+      ],
+      "E"
+     ],
+     "r": 0.035,
+     "c": "orange"
+    }
+   ]
+  },
+  "platform": {
+   "type": "particle",
+   "label": "Platform",
+   "shape": [
+    {
+     "box": [
+      0.05,
+      0.27
+     ],
+     "size": [
+      0.8,
+      0.08,
+      0.6
+     ],
+     "c": "wood"
+    },
+    {
+     "tube": [
+      [
+       -0.05,
+       0.31
+      ],
+      "S"
+     ],
+     "r": 0.02,
+     "c": "steel"
+    }
+   ]
+  },
+  "pulley": {
+   "type": "rigid",
+   "label": "Ceiling pulley",
+   "shape": [
+    {
+     "disk": "M",
+     "r": 0.2,
+     "c": "light"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "T",
+   "type": "rope",
+   "name": "Rope",
+   "label": "T",
+   "pulls": [
+    {
+     "body": "painter",
+     "at": "E",
+     "toward": "M2"
+    },
+    {
+     "body": "platform",
+     "at": "S",
+     "toward": "M1"
+    },
+    {
+     "body": "pulley",
+     "at": "M1",
+     "dir": [
+      0,
+      -1
+     ]
+    },
+    {
+     "body": "pulley",
+     "at": "M2",
+     "dir": [
+      0,
+      -1
+     ]
+    }
+   ],
+   "route": [
+    "S",
+    "M1",
+    [
+     0.15,
+     3.2
+    ],
+    "M2",
+    "E"
+   ]
+  },
+  {
+   "id": "N",
+   "type": "roller",
+   "at": "T",
+   "a": "painter",
+   "b": "platform",
+   "normal": [
+    0,
+    1
+   ],
+   "name": "Feet on platform",
+   "label": "N"
+  },
+  {
+   "id": "M",
+   "type": "pin",
+   "at": "M",
+   "a": "pulley",
+   "name": "Pulley pin",
+   "side": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "id": "W1",
+   "name": "Painter weight",
+   "label": "W_1",
+   "body": "painter",
+   "at": "K",
+   "force": [
+    0,
+    "-m*g"
+   ]
+  },
+  {
+   "id": "W2",
+   "name": "Platform weight",
+   "label": "W_2",
+   "body": "platform",
+   "at": "T",
+   "force": [
+    0,
+    "-s*g"
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "name": "T",
+   "of": "T",
+   "comp": "T"
+  },
+  {
+   "name": "N",
+   "of": "N",
+   "comp": "N"
+  }
+ ],
+ "fbd": [
+  "painter",
+  "platform"
+ ],
+ "labels": []
+}

@@ -1,0 +1,219 @@
+{
+ "v": 1,
+ "id": "workshop-crane",
+ "title": "Workshop crane",
+ "dim": 2,
+ "units": {
+  "force": "N",
+  "length": "m"
+ },
+ "question": "A workshop crane with a hydraulic cylinder holds a 150 kg motor. Find the force in the cylinder and the reaction at pin C.",
+ "given": [
+  "Motor 150 kg, 1.40 m from C horizontally",
+  "Cylinder meets the arm 0.50 m from C",
+  "Lower end of the cylinder is on the post, 0.90 m below C",
+  "Post 1.60 m tall, fixed at the base"
+ ],
+ "assumptions": [
+  "Arm, post and cylinder are weightless",
+  "The cylinder is a two-force member"
+ ],
+ "params": {
+  "m": {
+   "label": "Motor mass",
+   "unit": "kg",
+   "value": 150,
+   "min": 20,
+   "max": 300,
+   "step": 5
+  },
+  "b": {
+   "label": "Cylinder distance from C",
+   "unit": "m",
+   "value": 0.5,
+   "min": 0.3,
+   "max": 1,
+   "step": 0.05
+  },
+  "L": {
+   "label": "Arm length",
+   "unit": "m",
+   "value": 1.4,
+   "min": 1.1,
+   "max": 2,
+   "step": 0.05
+  }
+ },
+ "points": {
+  "C": [
+   0,
+   1.6
+  ],
+  "G": [
+   "-L",
+   1.6
+  ],
+  "A": [
+   "-b",
+   1.6
+  ],
+  "B": [
+   0,
+   0.7
+  ],
+  "D": [
+   0,
+   0
+  ]
+ },
+ "bodies": {
+  "arm": {
+   "type": "rigid",
+   "label": "Arm",
+   "shape": [
+    {
+     "bar": [
+      "G",
+      "C"
+     ],
+     "w": 0.09,
+     "c": "orange"
+    },
+    {
+     "tube": [
+      "G",
+      [
+       "-L",
+       1.18
+      ]
+     ],
+     "r": 0.012,
+     "c": "steel"
+    },
+    {
+     "box": [
+      "-L",
+      0.98
+     ],
+     "size": [
+      0.46,
+      0.32,
+      0.34
+     ],
+     "c": "navy"
+    },
+    {
+     "cyl": [
+      [
+       "-L",
+       0.98,
+       -0.24
+      ],
+      [
+       "-L",
+       0.98,
+       0.24
+      ]
+     ],
+     "r": 0.09,
+     "c": "light"
+    }
+   ]
+  },
+  "post": {
+   "type": "rigid",
+   "label": "Post",
+   "shape": [
+    {
+     "bar": [
+      "D",
+      "C"
+     ],
+     "w": 0.11,
+     "c": "orange"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "C",
+   "type": "pin",
+   "at": "C",
+   "a": "arm",
+   "b": "post",
+   "name": "Pin C"
+  },
+  {
+   "id": "AB",
+   "type": "link",
+   "look": "piston",
+   "from": "A",
+   "to": "B",
+   "a": "arm",
+   "b": "post",
+   "name": "Cylinder AB",
+   "label": "F_AB"
+  },
+  {
+   "id": "D",
+   "type": "fixed",
+   "at": "D",
+   "a": "post",
+   "name": "Fixed support D"
+  }
+ ],
+ "loads": [
+  {
+   "id": "W",
+   "name": "Motor weight",
+   "label": "W",
+   "body": "arm",
+   "at": "G",
+   "force": [
+    0,
+    "-m*g"
+   ],
+   "hang": true
+  }
+ ],
+ "ask": [
+  {
+   "name": "F_AB",
+   "of": "AB",
+   "comp": "T"
+  },
+  {
+   "name": "Force at pin C",
+   "expr": "C.mag"
+  },
+  {
+   "name": "M_D",
+   "of": "D",
+   "comp": "mz",
+   "unit": "N·m"
+  }
+ ],
+ "fbd": [
+  "arm",
+  "post"
+ ],
+ "dims": [
+  {
+   "from": "G",
+   "to": "C",
+   "offset": [
+    0,
+    0.6
+   ]
+  },
+  {
+   "from": "D",
+   "to": "C",
+   "offset": [
+    0.7,
+    0
+   ]
+  }
+ ]
+}

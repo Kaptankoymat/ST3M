@@ -1,58 +1,56 @@
 # ST3M
 
-**System To 3D Model.** Mühendislik öğrencileri için: derste gördüğün sistemi yapay zekâyla elinle oynayabileceğin bir modele çevirir.
+**System To 3D Model.** For engineering students: turns the systems you study into models you can grab, change and play with, using AI.
 
-*Türkçe · [English](README.en.md)*
+![A crane model is built piece by piece, then its load is dragged and its arm length changed](docs/demo.gif)
 
-![Vinç modeli parça parça kuruluyor, sonra yük çekiliyor ve kol boyu değiştiriliyor](docs/tanitim.gif)
-
-| Atölye | Durum |
+| Workshop | Status |
 |---|---|
-| **Statik Atölyesi** | Kullanılabilir |
-| Termodinamik | Sırada |
-| Diğer dersler | [Fikrini yaz](https://github.com/Kaptankoymat/ST3M/issues) |
+| **Statics** | Available |
+| Thermodynamics | Next |
+| Other courses | [Share an idea](https://github.com/Kaptankoymat/ST3M/issues) |
 
-## Statik Atölyesi
+## Statics Workshop
 
-Sorunun fotoğrafını Claude'a gönderirsin. Solda sistemin 3B modeli, sağda ders kitabındaki gibi sade bir serbest cisim diyagramı açılır.
+Send Claude a photo of your problem. You get a 3D model of the system on the left and a clean, textbook-style free-body diagram on the right.
 
-- **Kuvveti ucundan tut, çek.** Tepkiler ve çubuk kuvvetleri anında değişir.
-- **Sayıya tıkla, yenisini yaz.** Yük, ölçü, açı, kütle. `28*g` gibi işlemler de olur.
-- **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüme ya da kesime bakabilirsin.
-- **Renge bak.** Turuncu verilen yük, mor mesnet tepkisi, mavi çekme, kırmızı bası.
+- **Drag a force by its tip.** Reactions and member forces change instantly.
+- **Click a number and type a new one.** Loads, dimensions, angles, masses. Expressions such as `28*g` work too.
+- **Click a part.** The free body switches to it. In a truss, look at a joint or a section.
+- **Read the colours.** Orange is a given load, purple a support reaction, blue tension, red compression.
 
-### Başla
+### Get started
 
-1. [statik-atolyesi.skill](https://github.com/Kaptankoymat/ST3M/raw/main/statik-atolyesi.skill) dosyasını indir.
-2. Claude'a skill olarak yükle ([nasıl yapılır?](https://support.claude.com/en/articles/12512180-use-skills-in-claude)).
-3. Sorunun fotoğrafını at, "bu soruyu modelle" de.
+1. Download [statics-workshop.skill](https://github.com/Kaptankoymat/ST3M/raw/main/statics-workshop.skill).
+2. Upload it to Claude as a skill ([how to](https://support.claude.com/en/articles/12512180-use-skills-in-claude)).
+3. Send a photo of your problem and say "model this problem". Any language works.
 
-Her soru yalnız senin gördüğün, ayrı bir sayfada açılır. Skill uygulamanın güncel dosyalarını bu depodan kendisi alır.
+Every problem opens on its own page that only you can see. The skill fetches the app's latest files from this repository by itself.
 
-Claude kullanmadan denemek için [bu dosyayı](https://github.com/Kaptankoymat/ST3M/raw/main/skill/assets/statik-atolyesi.html) indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
+To try it without Claude, download [this file](https://github.com/Kaptankoymat/ST3M/raw/main/skills/statics-workshop/assets/statics-workshop.html) and open it in a browser. It works offline with six examples.
 
-### Hangi konular var?
+### What does it cover?
 
-| Var | Henüz yok |
+| Yes | Not yet |
 |---|---|
-| Parçacık ve rijit cisim dengesi, 2B ve 3B | Sürtünme |
-| Kafes: düğüm ve kesim yöntemi | Ağırlık merkezi, atalet momenti |
-| Çerçeve, makine, makara | Vektör toplama, kuvvet sistemi indirgeme |
-| Kablo ve yay | Eğri eksenli elemanda diyagram |
-| Düz kirişte N, V, M diyagramı | İngilizce arayüz |
+| Particle and rigid-body equilibrium, 2D and 3D | Friction |
+| Trusses: joints and sections | Centroids, moments of inertia |
+| Frames, machines, pulleys | Vector addition, force system reduction |
+| Cables and springs | Diagrams of curved members |
+| N, V, M diagrams of straight beams | |
 
-### Sonuca ne kadar güvenebilirsin?
+### How far can you trust the result?
 
-Modeli yapay zekâ kurar, **sayıları kod hesaplar** ve dengeyi ayrıca doğrular. Kodun yakalayamadığı tek şey şeklin yanlış okunmasıdır. Bu yüzden ortam izin verirse ikinci bir yapay zekâ aynı şekli bağımsız okur ve sonuçlar karşılaştırılır. Sen de ekrandaki "Soru ve okunan veriler" listesine bir göz at.
+AI builds the model, **code computes the numbers** and checks equilibrium separately. The one thing code cannot catch is a misread figure. So, where the environment allows it, a second AI reads the same figure independently and the results are compared. Have a look at the "Problem and data as read" list yourself too.
 
-### Kullandıkça hızlanır
+### It gets faster as you use it
 
-Kurulan model akılda tutulur, benzer soru gelince yalnız farklar yazılır. Yeni model 3 soru boyunca hatırlanır. O sırada yeniden kullanılırsa 10 soru daha kalır, bu 10 soruda 2 kez daha kullanılırsa kalıcı olur. Hafıza sana ait bir sayfada durur, başkası görmez.
+Models are remembered, and for a similar problem only the differences are written. A new model is kept for 3 problems. If it is used in that time it stays for 10 more, and if it is used 2 more times within those 10 it becomes permanent. The memory lives on a page of your own that nobody else sees.
 
-## Katkı
+## Contributing
 
-Yanlış modellenen bir soru gördüysen ya da fikrin varsa [issue aç](https://github.com/Kaptankoymat/ST3M/issues). Kodla ilgileniyorsan [CONTRIBUTING.md](CONTRIBUTING.md) dosyasından başla.
+Found a problem that was modelled wrong, or have an idea? [Open an issue](https://github.com/Kaptankoymat/ST3M/issues). If you want to work on the code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Lisans
+## License
 
-[MIT](LICENSE). Kullanabilir, değiştirebilir ve paylaşabilirsin; telif satırını koruman yeterli. 3B çizim için [three.js](https://threejs.org) kullanılıyor, o da MIT lisanslı.
+[MIT](LICENSE). Use it, change it, share it; just keep the copyright line. 3D rendering uses [three.js](https://threejs.org), also under MIT.

@@ -1,12 +1,12 @@
 {
-  "name": "statik-atolyesi",
-  "version": "2.3.2",
+  "name": "st3m",
+  "version": "3.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "ST3M, System To 3D Model: mühendislik sorularını elle oynanabilen modellere çeviren Claude skill'leri. İlk atölye: statik.",
+  "description": "ST3M, System To 3D Model: Claude skills that turn engineering problems into models you can play with. First workshop: statics.",
   "scripts": {
-    "build": "node scripts/derle.mjs",
+    "build": "node scripts/build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "engines": {

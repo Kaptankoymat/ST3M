@@ -5,6 +5,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .env*
-# Ders notu ve kitap sorulari repoya girmez
-tests/dersnotu/
+# Lecture notes and textbook problems never go into the repository
+tests/lecture-notes/
 *.pdf

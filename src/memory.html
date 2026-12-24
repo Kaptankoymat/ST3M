@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ST3M Memory</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:light-dark(#fff,#141517);color:light-dark(#17191c,#f1f1ef);font:16px/1.5 Geist,"Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px;display:grid;gap:20px}h1,h2,p,ul{margin:0;padding:0}h1{font-size:24px;line-height:1.2}h2{font-size:17px}
+section{display:grid;gap:4px}ul{list-style:none}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:10px 0;border-top:1px solid light-dark(#dcdedf,#33363a)}b{font-weight:600}
+small,p{color:light-dark(#5a6067,#a6abb1)}small{grid-column:1/-1;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Remembered models</h1>
+<p>When a similar problem comes up, Claude starts from one of these models and writes only the differences. The problems themselves live on their own pages.</p>
+<div id="list" role="status">Loading</div>
+</main>
+<script>
+const h = (t, x, ...k) => { const e = document.createElement(t); if (x) e.textContent = x; e.append(...k); return e }
+const box = document.getElementById('list'), say = x => box.replaceChildren(h('p', x))
+let received = false
+function show(L) {
+  const left = e => e.stage === 'permanent' ? 'Permanent' : Math.max(0, e.expires - L.counter) + ' more problems'
+  const section = (name, q, f) => q.length ? [h('section', '', h('h2', name), h('ul', '', ...q.map(e => h('li', '', h('b', String(e.title)), h('span', f(e)), h('small', String(e.summary ?? ''))))))] : []
+  const k = [...section('Active', L.active ?? [], left), ...section('Archive', [...(L.archive ?? [])].reverse(), () => '')]
+  k.length ? box.replaceChildren(...k) : say('No models yet.')
+}
+if (!window.claude?.use) say('This page works inside Claude.')
+else claude.use('db').then(d => {
+  if (!d) return say('The memory cannot be read right now.')
+  d.doc('memory/library').onSnapshot(q => { if (q.exists) { received = true; show(q.data()) } else if (!received) say('No models yet.') }, () => { if (!received) say('The memory cannot be read right now.') })
+}).catch(() => say('The memory cannot be read right now.'))
+</script>
+</body>
+</html>

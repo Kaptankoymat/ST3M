@@ -1,36 +1,37 @@
-# Katkı rehberi
+# Contributing
 
-## Yanlış modellenen bir soru bildirmek
+## Reporting a problem that was modelled wrong
 
-Issue açarken üç şey yaz: sorudaki veriler (kendi cümlelerinle), uygulamanın gösterdiği sonuç, olması gereken sonuç. Sahne metnini de ekleyebilirsen hatayı bulmak çok kolaylaşır; bunun için Claude'a "bu sorunun sahne metnini ver" de.
+Write three things in the issue: the data of the problem (in your own words), the result the app showed, and the result it should have shown. Adding the text of the scene makes the bug much easier to find; ask Claude to "give me the scene text of this problem".
 
-Kitap ve ders notu sayfalarını issue'ya ya da depoya ekleme. Örnek soruları kendi cümlelerin ve kendi sayılarınla yaz.
+Do not add pages from textbooks or lecture notes to an issue or to the repository. Write example problems in your own words with your own numbers.
 
-## Kodu çalıştırmak
+## Running the code
 
-Node.js 20 veya üstü gerekir.
+You need Node.js 20 or newer.
 
 ```sh
 npm ci
-npm test          # derler ve birim testlerini çalıştırır
+npm test          # builds and runs the unit tests
 ```
 
-Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `python3 tests/baglanti.py`.
+The browser tests need Python and Playwright: `python3 tests/browser.py` and `python3 tests/live.py`.
 
-`skill/scripts`, `skill/assets` ve `skill/ornekler` klasörlerini `npm run build` üretir, elle değiştirme.
+`npm run build` generates the `scripts`, `assets` and `examples` folders inside `skills/statics-workshop`; do not edit them by hand.
 
-| Yer | İçerik |
+| Where | What |
 |---|---|
-| `src/motor.mjs` | Genel 2B/3B denge çözücüsü |
-| `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
-| `src/iskelet.mjs` | Serbest cismin sade çizgileri |
-| `src/gorunum.mjs` | Three.js görünümü ve çekme |
-| `src/deger.mjs` | Ekrandaki sayının üstüne yazma |
-| `src/taslak.mjs` | Canlı kurulum: yarım sahnenin çizilebilen kısmı |
-| `src/hafiza.mjs`, `src/parcalar.mjs` | Model hafızası, farkla yazma, hazır parçalar |
-| `src/uygulama.mjs`, `src/sayfa.html` | Arayüz ve canlı bağlantı |
-| `src/hafiza.html` | Hatırlanan modellerin sayfası |
-| `src/arac.mjs` | Skill'in kullandığı komut satırı aracı |
-| `ornekler/` | Örnek sahneler |
+| `src/solver.mjs` | General 2D/3D equilibrium solver |
+| `src/expression.mjs` | Safe evaluator for expressions such as `L*cos(a)` |
+| `src/explain.mjs` | Labels, equation terms and the solution path |
+| `src/skeleton.mjs` | The plain lines of the free body |
+| `src/view.mjs` | Three.js view and dragging |
+| `src/edit.mjs` | Typing over a number on screen |
+| `src/draft.mjs` | Live build: the part of a partial scene that can be drawn |
+| `src/memory.mjs`, `src/parts.mjs` | Model memory, scenes written as differences, ready-made parts |
+| `src/app.mjs`, `src/page.html` | Interface and live connection |
+| `src/memory.html` | The page of remembered models |
+| `src/cli.mjs` | Command line tool used by the skill |
+| `examples/` | Example scenes |
 
-Sahne biçimi [skill/references/sahne-dili.md](skill/references/sahne-dili.md) dosyasında.
+The scene format is described in [scene-language.md](skills/statics-workshop/references/scene-language.md).
