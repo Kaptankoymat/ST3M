@@ -1,0 +1,9 @@
+{"v": 1, "id": "bent-pipe", "title": "Bent pipe held by a wall", "dim": 3, "up": "y", "units": {"force": "N", "length": "m"},
+ "given": ["OA = 0.5 m, AB = 0.3 m, BC = 0.4 m", "Cable CE carries 840 N, E is 0.6 m above O", "250 N hangs at B"],
+ "params": {"T": {"label": "Cable tension", "unit": "N", "value": 840}, "h": {"label": "Height of E", "unit": "m", "value": 0.6, "min": 0.2, "max": 1.2, "step": 0.05}},
+ "points": {"O": [0, 0, 0], "A": [0.5, 0, 0], "B": [0.5, 0, 0.3], "C": [0.9, 0, 0.3], "E": [0, "h", 0]},
+ "bodies": {"pipe": {"type": "rigid", "label": "Pipe", "shape": [{"tube": ["O", "A"], "r": 0.02}, {"tube": ["A", "B"], "r": 0.02}, {"tube": ["B", "C"], "r": 0.02}]}},
+ "connections": [{"id": "O", "type": "fixed", "at": "O", "a": "pipe", "name": "Wall O", "side": [1, 0, 0]}],
+ "loads": [{"id": "T_CE", "name": "Cable CE", "label": "T_CE", "body": "pipe", "at": "C", "toward": "E", "size": "T", "cable": true}, {"id": "W", "name": "Load at B", "label": "W", "body": "pipe", "at": "B", "size": 250, "dir": [0, -1, 0], "hang": true}],
+ "ask": [{"name": "Moment of T_CE about OA", "momentOf": "T_CE", "about": ["O", "A"]}, {"name": "O_x", "of": "O", "comp": "fx"}],
+ "dims": ["O-A", "A-B", "B-C", "E.y"]}

@@ -41,7 +41,7 @@ section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#right{b
 #info{display:grid;gap:12px}#info img{max-width:100%;max-height:300px;border:1px solid var(--line);border-radius:8px;background:#fff}#info ul{padding-left:20px;font-size:15px}summary{cursor:pointer;font-weight:600}details[open]{display:grid;gap:8px}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 24px}.slider{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px}.sliders{align-items:start}.slider .value{justify-self:end;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.slider .manual{font-weight:400;color:var(--soft)}.slider input{grid-column:1/-1;width:100%;height:28px;margin:0}input[type=range]{accent-color:var(--hot)}
 #forces{list-style:none;display:grid;gap:2px}#forces li{display:grid;grid-template-columns:fit-content(60%) minmax(0,1fr);gap:0 14px;padding:6px 10px 6px 26px;border-radius:7px;position:relative}#forces li::before{content:"";position:absolute;left:8px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--r)}#forces b{font-weight:600}#forces span{font-variant-numeric:tabular-nums}#forces li>span{text-align:right}#forces small{grid-column:1/-1;font-size:14px;color:var(--soft)}#forces .lit{background:var(--fill)}
-.load{--r:#e2541b}.reaction{--r:#7a4fd0}.tension{--r:#1f6fe0}.compression{--r:#d1264f}
+.load{--r:#e2541b}.reaction{--r:#7a4fd0}.tension{--r:#1f6fe0}.compression{--r:#d1264f}.asked{--r:currentColor}
 #plot{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 16px 8px}#plot svg{display:block;max-width:100%}#plot text{font-size:13px;font-weight:500;fill:var(--ink)}#plot p{font-size:14px;color:var(--soft)}#plot input{width:100%;margin:2px 0 0;display:block}.dV{fill:#7a4fd055;stroke:#7a4fd0}.dM{fill:#e2541b4d;stroke:#e2541b}.dN{fill:#1f6fe04d;stroke:#1f6fe0}.zero{stroke:var(--soft)}.cutline{stroke:var(--ink);stroke-width:2}
 .primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.small{font-size:14px;color:var(--soft)}
 dialog{width:min(560px,94vw);border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog>div{display:grid;gap:14px}textarea{width:100%;height:130px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);resize:vertical}#import-error{color:var(--bad)}.row{display:flex;flex-wrap:wrap;gap:8px}
@@ -4168,12 +4168,21 @@ three/build/three.module.js:
       } else if ("moment" in l) {
         if (l.at !== void 0) point(l.at, w);
       } else {
-        need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`);
+        need(Array.isArray(l.force), `${w}: needs "force", "size" with "toward", "angle" or "dir", "moment", or distributed load fields.`);
         point(l.at, w);
         need([void 0, true, false].includes(l.cable) || ["number", "string"].includes(typeof l.cable), `${w}: "cable" must be true or a length.`);
       }
     }
-    for (const q of s2.ask ?? []) need(q.expr !== void 0 || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`);
+    for (const q of s2.ask ?? []) if (q.momentOf !== void 0) {
+      const w = `Asked quantity "${q.name}"`;
+      need(ids.has(q.momentOf) || (s2.loads ?? []).some((l) => l.id === q.momentOf), `${w}: "${q.momentOf}" is not a load or connection.`);
+      need(q.about !== void 0, `${w}: "about" is missing.`);
+      if (Array.isArray(q.about) && typeof q.about[0] === "string" && Object.hasOwn(s2.points, q.about[0])) {
+        need(q.about.length === 2, `${w}: a line needs two points.`);
+        q.about.forEach((p) => point(p, w));
+      } else point(q.about, w);
+    }
+    for (const q of s2.ask ?? []) need(q.expr !== void 0 || q.momentOf !== void 0 || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`);
     for (const [k, g] of Object.entries(s2.groups ?? {})) {
       need(Array.isArray(g.bodies) && g.bodies.length, `${k} group has no "bodies".`);
       g.bodies.forEach((b) => body(b, `${k} group`, false));
@@ -4198,6 +4207,9 @@ three/build/three.module.js:
     const num = (x) => evaluate(x, sc);
     const vec = (a) => [num(a[0] ?? 0), num(a[1] ?? 0), num(a[2] ?? 0)];
     const P = Object.fromEntries(Object.entries(s2.points).map(([k, p]) => [k, vec(p)]));
+    for (const [k, p] of Object.entries(P)) AX.forEach((a, i) => {
+      sc[k + "." + a] = p[i];
+    });
     const pos = (p) => Array.isArray(p) ? vec(p) : P[p];
     const unknowns = [], knowns = [];
     const D2 = s2.dim, M = D2 === 2 ? [2] : [0, 1, 2];
@@ -4207,7 +4219,7 @@ three/build/three.module.js:
       return out;
     };
     for (const c of s2.connections) {
-      const un = (comp, parts) => unknowns.push({ key: c.id + "." + comp, con: c, comp, parts });
+      const un = (comp, parts) => unknowns.push({ key: c.id + "." + comp, con: c, comp, parts, dim: D2 });
       if (c.type === "pin" || c.type === "fixed" || c.type === "bearing") {
         let dirs = AX.slice(0, D2).map((_, k) => k);
         if (c.type === "bearing") {
@@ -4311,6 +4323,17 @@ three/build/three.module.js:
     for (const k in top) sc[k + ".mag"] = top[k];
     return sc;
   }
+  function momentOf(s2, r2, q) {
+    const line = Array.isArray(q.about) && typeof q.about[0] === "string" && Object.hasOwn(r2.P, q.about[0]), at = (p) => typeof p === "string" ? r2.P[p] : [0, 1, 2].map((i) => evaluate(p[i] ?? 0, r2.scope)), o = at(line ? q.about[0] : q.about);
+    let M = O;
+    const take = (t, v) => {
+      M = add(M, mul(add(t.F ? cross(sub(t.r, o), t.F) : O, t.M ?? O), v));
+    };
+    for (const u of r2.unknowns) if (u.con.id === q.momentOf) take(u.parts[0], u.value);
+    for (const l of r2.knowns) if (l.id === q.momentOf) take(l.parts[0], 1);
+    if (line) return dot(M, unit(sub(at(q.about[1]), o), `${q.name}: both points of the line are at the same place.`));
+    return q.comp ? M[AX.indexOf(q.comp)] : s2.dim === 2 ? M[2] : len(M);
+  }
   function solveScene(s2, vals2 = defaults(s2)) {
     const G0 = s2.solve;
     let v = { ...vals2 }, r2;
@@ -4371,7 +4394,7 @@ three/build/three.module.js:
       if (typeof p === "object") need((p.min === void 0 || v[k] >= p.min - 1e-9) && (p.max === void 0 || v[k] <= p.max + 1e-9), p.message ?? `${p.label ?? k} is outside its physical limits.`);
     }
     for (const c of s2.limits ?? []) need(evaluate(c.expr, r2.scope) >= -1e-9, c.message ?? "These values do not fit the geometry.");
-    r2.answers = (s2.ask ?? []).map((q) => ({ ...q, value: q.expr !== void 0 ? evaluate(q.expr, r2.scope) : r2.scope[q.of + "." + (q.comp ?? "T")], refs: q.expr !== void 0 ? variables(q.expr) : [q.of + "." + (q.comp ?? "T")] }));
+    r2.answers = (s2.ask ?? []).map((q) => q.momentOf !== void 0 ? { ...q, unit: q.unit ?? `${s2.units?.force ?? "N"}·${s2.units?.length ?? "m"}`, value: momentOf(s2, r2, q), refs: r2.unknowns.filter((u) => u.con.id === q.momentOf).map((u) => u.key) } : { ...q, value: q.expr !== void 0 ? evaluate(q.expr, r2.scope) : r2.scope[q.of + "." + (q.comp ?? "T")], refs: q.expr !== void 0 ? variables(q.expr) : [q.of + "." + (q.comp ?? "T")] });
     for (const q of r2.answers) need(Number.isFinite(q.value), `Asked quantity "${q.name}" could not be computed. Check its "comp" field.`);
     r2.warnings = [];
     for (const u of r2.unknowns) {
@@ -4472,7 +4495,7 @@ three/build/three.module.js:
   };
   function symbolOf(u) {
     const c = u.con, L = c.label ?? c.id;
-    if (c.type === "pin" || c.type === "fixed" || c.type === "bearing") return u.comp[0] === "m" ? `M_${L}${u.comp[1] === "z" ? "" : u.comp[1]}` : `${L}_${u.comp[1]}`;
+    if (c.type === "pin" || c.type === "fixed" || c.type === "bearing") return u.comp[0] === "m" ? `M_${L}${u.comp[1] === "z" && u.dim !== 3 ? "" : u.comp[1]}` : `${L}_${u.comp[1]}`;
     if (c.label) return c.label;
     if (/^[TFN](_|$)/.test(c.id)) return c.id;
     return { cable: "T_", link: "F_", roller: "N_", rope: "T_", force: "", moment: "" }[c.type] + c.id;
@@ -4824,7 +4847,14 @@ three/build/three.module.js:
       }
     }
     const ropeReach = /* @__PURE__ */ new Map();
-    function drawLoadCable(id, body, length, p, n) {
+    function drawLoadCable(id, { body, length, anchored, side: wall }, p, n) {
+      if (anchored) {
+        const end2 = p.clone().addScaledVector(n, num(length) * k), ax = ["x", "y", "z"].reduce((a, b) => Math.abs(n[b]) > Math.abs(n[a]) + 1e-9 ? b : a), out = V();
+        out[ax] = -Math.sign(n[ax]);
+        addRod(world, p, end2, 0.035, COLORS.wood);
+        drawSupport(end2, wall ? m3(pt(wall)) : out, "ring");
+        return 0;
+      }
       world.updateMatrixWorld(true);
       ray.set(p.clone().applyMatrix4(world.matrixWorld), n);
       const hits = ray.intersectObjects(world.children, true).filter((x) => x.object.userData.b === body).map((x) => x.distance).filter((x, i, a) => !i || x - a[i - 1] > 1e-3);
@@ -4903,7 +4933,7 @@ three/build/three.module.js:
       bodyExtent = Math.max(z.x, z.y, z.z, 1e-9);
       for (const l of S.loads ?? []) if (l.cable && l.force) {
         const f = l.force.map(num), L = Math.hypot(...f), p = pt(l.at), n = [0, 1, 2].map((i) => (f[i] ?? 0) / (L || 1)), ahead = Math.max(0, ...shapePoints([l.body]).map((q) => n.reduce((a, x, i) => a + x * ((q[i] ?? 0) - (p[i] ?? 0)), 0)));
-        if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + Math.min(ahead, 0.5 * bodyExtent) + 0.1 * bodyExtent)));
+        if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + (l.anchored ? 0 : Math.min(ahead, 0.5 * bodyExtent) + 0.1 * bodyExtent))));
       }
       return o;
     }
@@ -4982,6 +5012,24 @@ three/build/three.module.js:
       const t = [225, 315, 135, 45, 270, 90, 180, 0, 202, 247, 292, 337, 157, 112, 67, 22].map((x) => x * Math.PI / 180).reduce((x, y2) => empty(y2) > empty(x) + 0.06 ? y2 : x);
       return [18 * Math.cos(t), -18 * Math.sin(t)];
     }
+    function freeOffset(a, b, placed) {
+      const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, 0.5), all = allPoints().map(pos), away = (d2) => Math.max(...all.map((p) => p.dot(d2))) - mid.dot(d2);
+      const sides2 = S.dim === 2 ? [V(u.y, -u.x), V(-u.y, u.x)] : [V(0, -1, 0), V(0, 0, 1), V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0)].filter((d2) => Math.abs(d2.dot(u)) < 0.3).map((d2) => d2.addScaledVector(u, -d2.dot(u)).normalize());
+      if (S.dim === 2 && (sides2[0].y > 0.01 || Math.abs(sides2[0].y) <= 0.01 && sides2[0].x < 0)) sides2.reverse();
+      const need2 = (d2) => away(d2) + (S.dim === 3 && d2.y > 0.9 ? 1.2 : 0), d = sides2.reduce((x, y2) => need2(y2) < need2(x) - 0.25 ? y2 : x);
+      let L = Math.min(1.7, Math.max(0, away(d)) + 0.6);
+      const clash = (L2) => {
+        const m = mid.clone().addScaledVector(d, L2), h2 = a.distanceTo(b) / 2;
+        return placed.some((q) => {
+          if (Math.abs(q.u.dot(u)) < 0.95) return false;
+          const w = m.clone().sub(q.m), t = w.dot(u);
+          return w.addScaledVector(u, -t).length() < 0.4 && Math.abs(t) < h2 + q.h - 0.05;
+        });
+      };
+      for (let i = 0; i < 4 && clash(L); i++) L += 0.5;
+      placed.push({ u, m: mid.clone().addScaledVector(d, L), h: a.distanceTo(b) / 2 });
+      return d.clone().multiplyScalar(L);
+    }
     const flat2 = (p) => S.dim === 2 ? [p[0], p[1], 0] : p;
     function drawAxes() {
       const ns = "http://www.w3.org/2000/svg", e = (t, a, x) => {
@@ -5050,7 +5098,7 @@ three/build/three.module.js:
       if (s2.draft) for (const p of Object.values(r2.P)) addBall(world, pos(p), 0.06, ARROW.neutral);
       const on2 = V(0, 0, s2.dim === 2 ? 0.3 : 0);
       for (const o of d.arrows ?? []) {
-        const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable.body, o.cable.length, root, n) : 0;
+        const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable, root, n) : 0;
         const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on2), e = arrow(p, f, L, ARROW[o.kind], o.into);
         const out = o.into ? n.clone().negate() : n;
         const h2 = o.into ? e : e.clone().addScaledVector(n, 0.2);
@@ -5091,12 +5139,14 @@ three/build/three.module.js:
       for (const h2 of d.rings ?? []) tag(pos(h2.p).add(on2), "", "ring", 9, 0, 0, ARROW[h2.kind], h2.key);
       const usedNames = /* @__PURE__ */ new Set();
       for (const c of s2.connections) for (const p of [c.at, c.from, c.to]) if (typeof p === "string") usedNames.add(p);
+      for (const l of s2.loads ?? []) if (typeof l.toward === "string") usedNames.add(l.toward);
       for (const l of s2.loads ?? []) if (typeof l.at === "string") usedNames.add(l.at);
       const isoContacts = d.iso && [...d.iso].flatMap(contactsOf);
       for (const n of s2.labels ?? [...usedNames].filter((n2) => /^\p{Lu}'?$/u.test(n2))) if (r2.P[n] && (!d.iso || isoContacts.some((p) => len(sub(p, r2.P[n])) < 1e-9))) tag(pos(r2.P[n]).add(V(0, 0, 0.2)), n, "point", 2, ...d.iso && s2.dim === 2 ? freeSide(r2.P[n], d) : [-16, 18]);
       if (!d.iso) {
+        const placed = [];
         for (const [i, o] of (s2.dims ?? []).entries()) {
-          const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > 0.7 ? V(0.12, 0, 0) : V(0, 0.12, 0);
+          const A = pt(o.from), B = pt(o.to), of = o.offset, f = of ? m3([of[0], of[1], of[2] ?? 0]) : freeOffset(pos(A), pos(B), placed), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > 0.7 ? V(0.12, 0, 0) : V(0, 0.12, 0);
           if (a.distanceTo(b) < 0.05) continue;
           addRod(world, a, b, 0.011, ARROW.neutral);
           for (const p of [a, b]) addRod(world, p.clone().sub(t), p.clone().add(t), 0.011, ARROW.neutral);
@@ -5175,7 +5225,7 @@ three/build/three.module.js:
     function render() {
       if (!S) return;
       ren.render(scene, cam);
-      if (handlers2.freeBody) S.dim === 3 ? drawAxes() : host.querySelector(".axes")?.remove();
+      S.dim === 3 ? drawAxes() : host.querySelector(".axes")?.remove();
       const w = host.clientWidth, h2 = host.clientHeight, put = handles.map((q) => {
         const [X, Y] = toScreen(q.e);
         return { X, Y, a: 8, b: 8 };
@@ -5364,6 +5414,7 @@ three/build/three.module.js:
 
   // src/memory.mjs
   var isObject = (x) => x && typeof x === "object" && !Array.isArray(x);
+  var without = (x, keys) => Object.fromEntries(Object.entries(x).filter(([k]) => !keys.includes(k)));
   function merge(x, y2, paths) {
     if (paths === "params") {
       const o = { ...x };
@@ -5394,7 +5445,7 @@ three/build/three.module.js:
         const i = o.findIndex((q) => q[an] === e[an]);
         if (e.remove) {
           if (i >= 0) o.splice(i, 1);
-        } else if (i >= 0) o[i] = "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
+        } else if (i >= 0) o[i] = "size" in o[i] && "force" in e && !("size" in e) ? { ...without(o[i], ["size", "toward", "angle", "dir"]), ...e } : "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
         else o.push(e);
       }
       return o;
@@ -5433,8 +5484,44 @@ three/build/three.module.js:
     return q;
   }
 
-  // src/draft.mjs
+  // src/shorthand.mjs
+  var AXES = ["x", "y", "z"];
   var list = (x) => Array.isArray(x) ? x : [];
+  var coordinates = (p) => typeof p === "string" ? AXES.map((a) => `${p}.${a}`) : [0, 1, 2].map((i) => p?.[i] ?? 0);
+  function expandShorthand(s2) {
+    if (!s2 || typeof s2 !== "object") return s2;
+    const n = s2.dim === 3 ? 3 : 2, between = (p, q) => {
+      const a = coordinates(p), b = coordinates(q);
+      return b.slice(0, n).map((x, i) => `(${x})-(${a[i]})`);
+    };
+    const length = (d) => `sqrt(${d.map((x) => `(${x})^2`).join("+")})`;
+    const direction = (d) => d && !Array.isArray(d) && typeof d === "object" && d.to !== void 0 ? between(d.from, d.to) : d;
+    const o = { ...s2 };
+    if (s2.loads) o.loads = list(s2.loads).map((l) => {
+      if (l?.size === void 0) return l?.dir ? { ...l, dir: direction(l.dir) } : l;
+      if (l.angle !== void 0) return { ...l, force: [`(${l.size})*cos(${l.angle})`, `(${l.size})*sin(${l.angle})`] };
+      const d = l.toward !== void 0 ? between(l.at, l.toward) : direction(l.dir);
+      if (!Array.isArray(d)) return l;
+      return { ...l, force: d.map((x) => `(${l.size})*(${x})/${length(d)}`), ...l.toward !== void 0 && l.cable === true ? { cable: length(d), anchored: true } : {} };
+    });
+    if (s2.connections) o.connections = list(s2.connections).map((c) => {
+      const q = { ...c };
+      for (const k of ["dir", "normal", "axis"]) if (c?.[k]) q[k] = direction(c[k]);
+      return q;
+    });
+    if (s2.dims) o.dims = list(s2.dims).map((d) => {
+      if (typeof d !== "string") return d;
+      const [from, to] = d.split("-").map((x) => x.trim());
+      if (to) return { from, to };
+      const [p, a] = from.split("."), i = AXES.indexOf(a);
+      if (i < 0) return d;
+      return { from: coordinates(p).map((x, k) => k === i ? 0 : x).slice(0, n), to: p };
+    });
+    return o;
+  }
+
+  // src/draft.mjs
+  var list2 = (x) => Array.isArray(x) ? x : [];
   var attempt = (f) => {
     try {
       return f();
@@ -5443,6 +5530,7 @@ three/build/three.module.js:
     }
   };
   function draft(raw) {
+    raw = attempt(() => expandShorthand(raw)) ?? raw;
     const dim = raw.dim === 3 ? 3 : 2, up = ["x", "y", "z"].includes(raw.up) ? raw.up : void 0;
     const vals2 = attempt(() => defaults(raw)) ?? {};
     for (const [k, p] of Object.entries(raw.solve?.params ?? {})) vals2[k] = attempt(() => evaluate(p.guess ?? p, vals2)) ?? 1;
@@ -5477,40 +5565,40 @@ three/build/three.module.js:
       return true;
     };
     const unpack = (q) => (attempt(() => expandParts({ dim, up, parts: raw.parts, scenery: [q] }).scenery) ?? []).filter((e) => attempt(() => checkShape(e)));
-    const s2 = { ...empty, draft: true, scenery: list(raw.scenery).flatMap(unpack) }, items = Object.keys(P).length ? [{ k: "n" }] : [];
+    const s2 = { ...empty, draft: true, scenery: list2(raw.scenery).flatMap(unpack) }, items = Object.keys(P).length ? [{ k: "n" }] : [];
     if (s2.scenery.length) items.push({ k: "z" });
     for (const [k, b] of Object.entries(raw.bodies ?? {})) {
       const c = attempt(() => bodyOf(raw, k));
       if (!["rigid", "particle"].includes(c?.type)) continue;
-      const sh = list(c.shape).flatMap(unpack);
+      const sh = list2(c.shape).flatMap(unpack);
       s2.bodies[k] = { ...c, shape: sh };
       items.push({ k: "b:" + k, kind: "part", title: c.type === "particle" ? null : bodyName(raw, k), body: k, n: 1 }, ...sh.slice(1).map((_, i) => ({ k: "b:" + k, body: k, n: i + 2 })));
     }
-    for (const c of list(raw.connections)) if (attempt(() => validate({ ...s2, connections: [c], loads: [] }) && assembleAll({ ...s2, connections: [c], loads: [] }))) {
+    for (const c of list2(raw.connections)) if (attempt(() => validate({ ...s2, connections: [c], loads: [] }) && assembleAll({ ...s2, connections: [c], loads: [] }))) {
       s2.connections.push(c);
       items.push({ k: "c:" + c.id, kind: ["link", "cable", "rope"].includes(c.type) ? "tension" : "reaction", title: title(c) });
     }
-    list(raw.loads).forEach((l, i) => {
+    list2(raw.loads).forEach((l, i) => {
       const id = l?.id ?? "load" + (i + 1), q = { ...l, id };
       if (attempt(() => Object.hasOwn(s2.bodies, l.body) && assembleAll({ ...s2, connections: [], loads: [q] }))) {
         s2.loads.push(q);
         items.push({ k: "l:" + id, kind: "load", title: l.name ?? loadLabel(q) });
       }
     });
-    s2.dims = list(raw.dims).filter((d) => attempt(() => {
+    s2.dims = list2(raw.dims).filter((d) => attempt(() => {
       checkPoint(d.from);
       checkPoint(d.to);
-      list(d.offset).forEach(checkNumber);
+      list2(d.offset).forEach(checkNumber);
       return true;
     }));
-    s2.angles = list(raw.angles).filter((d) => attempt(() => {
+    s2.angles = list2(raw.angles).filter((d) => attempt(() => {
       checkPoint(d.at);
       checkPoint(d.from);
       checkPoint(d.to);
       return true;
     }));
     if (s2.dims.length + s2.angles.length) items.push({ k: "o" });
-    s2.labels = list(raw.labels).length ? raw.labels.filter((n) => Object.hasOwn(P, n)) : Object.keys(P).filter((n) => /^\p{Lu}'?$/u.test(n));
+    s2.labels = list2(raw.labels).length ? raw.labels.filter((n) => Object.hasOwn(P, n)) : Object.keys(P).filter((n) => /^\p{Lu}'?$/u.test(n));
     const r2 = assembleAll(s2);
     r2.unknowns.forEach((u) => {
       u.value = 0;
@@ -5556,6 +5644,7 @@ three/build/three.module.js:
   var toInput = (x) => String(+x.toPrecision(7));
   var point3 = (p, sc) => [0, 1, 2].map((i) => evaluate(p[i] ?? 0, sc));
   var evalPoints = (s2, vals2) => Object.fromEntries(Object.entries(s2.points).map(([k, p]) => [k, point3(p, { g: G, ...vals2 })]));
+  var coordinates2 = (s2, vals2) => Object.fromEntries(Object.entries(evalPoints(s2, vals2)).flatMap(([k, p]) => p.map((x, i) => [k + "." + "xyz"[i], x])));
   var where = (s2, vals2) => {
     const P = evalPoints(s2, vals2), sc = { g: G, ...vals2 };
     for (const k in P) "xyz".split("").forEach((a, i) => {
@@ -5573,7 +5662,7 @@ three/build/three.module.js:
   }
   function followForces(s2, vals2, forces) {
     if (!s2.angles?.length || !Object.keys(forces).length) return s2.angles;
-    const sc = { g: G, ...vals2 }, y2 = where(s2, vals2), dir = (l) => {
+    const y2 = where(s2, vals2), sc = { g: G, ...vals2, ...coordinates2(s2, vals2) }, dir = (l) => {
       const F = point3(l.force, sc), L = len(F);
       return L > 1e-12 ? mul(F, 1 / L) : null;
     };
@@ -5708,8 +5797,7 @@ three/build/three.module.js:
   function prepareScene(raw) {
     let q = typeof raw === "string" ? JSON.parse(raw) : structuredClone(raw);
     if (["spring", "pair", "chain", "beam", "network"].includes(q.type) && !q.bodies) q = convertLegacy(q, examples_default);
-    validate(q);
-    q = expandParts(q);
+    q = expandParts(validate(expandShorthand(q)));
     q.title = String(q.title ?? "Untitled problem").slice(0, 80);
     q.id = String(q.id ?? q.title).toLocaleLowerCase("en").replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60);
     const c = solveScene(q);
@@ -5928,7 +6016,7 @@ three/build/three.module.js:
       const direction = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : lastDir[key] ?? [0, -1, 0];
       const into = e.known ? !(hangs || par) : isLine(e.con) ? v < 0 : !(par && !isSystem);
       const same = e.known && (hangs || par) ? false : into;
-      out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title2} ${formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === "force" ? "load" : isLine(e.con) ? v < 0 ? "compression" : "tension" : "reaction", grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null });
+      out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title2} ${formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === "force" ? "load" : isLine(e.con) ? v < 0 ? "compression" : "tension" : "reaction", grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable, anchored: e.load.anchored, side: e.load.side } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null });
     }
     const drawn = [bodies].flat().flatMap((b) => skeleton(cs, r, b).lines).concat(s.connections.filter((c) => ["link", "cable"].includes(c.type) && (isSystem || bodies.includes(c.a) && bodies.includes(c.b))).map((c) => [c.from, c.to].map((p) => typeof p === "string" ? r.P[p] : [0, 1, 2].map((i) => evaluate(p[i] ?? 0, r.scope)))));
     for (const o of out) if (o.grab && !o.hanging) {
@@ -5994,7 +6082,8 @@ three/build/three.module.js:
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(e);
     }
-    $("forces").replaceChildren(...[...g].map(([k, rowItems]) => {
+    const asked = r.answers.filter((q) => q.momentOf !== void 0).map((q) => h("li", { class: "asked" }, y("b", q.name), h("span", {}, `${formatNumber(q.value)} ${q.unit}`), h("small", {}, "Asked in the problem")));
+    $("forces").replaceChildren(...asked, ...[...g].map(([k, rowItems]) => {
       const e = rowItems[0], c = e.con, found = new Map(rowItems.map((x) => [x.known ? x.key : x.u.key, x]));
       const value = [...found.values()].map((x) => {
         const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : signedValue(x);

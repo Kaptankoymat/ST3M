@@ -4,6 +4,7 @@ import * as O from './explain.mjs'
 import { createView, subscript } from './view.mjs'
 import { convertLegacy } from './legacy.mjs'
 import { expandParts, joinPieces } from './memory.mjs'
+import { expandShorthand } from './shorthand.mjs'
 import { draft, upTo, largestForce } from './draft.mjs'
 import * as D from './edit.mjs'
 import { skeleton, overlaps, concurrent } from './skeleton.mjs'
@@ -30,7 +31,7 @@ const forceUnit = () => s.units?.force ?? 'N', lengthUnit = () => s.units?.lengt
 function prepareScene(raw) {
   let q = typeof raw === 'string' ? JSON.parse(raw) : structuredClone(raw)
   if (['spring', 'pair', 'chain', 'beam', 'network'].includes(q.type) && !q.bodies) q = convertLegacy(q, EXAMPLES)
-  validate(q); q = expandParts(q)
+  q = expandParts(validate(expandShorthand(q)))
   q.title = String(q.title ?? 'Untitled problem').slice(0, 80)
   q.id = String(q.id ?? q.title).toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 60)
   const c = solveScene(q)
@@ -156,7 +157,7 @@ function arrows(bodies, isSystem) {
     const direction = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : lastDir[key] ?? [0, -1, 0]
     const into = e.known ? !(hangs || par) : isLine(e.con) ? v < 0 : !(par && !isSystem)
     const same = e.known && (hangs || par) ? false : into
-    out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title} ${O.formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === 'force' ? 'load' : isLine(e.con) ? (v < 0 ? 'compression' : 'tension') : 'reaction', grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null })
+    out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title} ${O.formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === 'force' ? 'load' : isLine(e.con) ? (v < 0 ? 'compression' : 'tension') : 'reaction', grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable, anchored: e.load.anchored, side: e.load.side } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null })
   }
   // A load arrow comes from the side where it does not cover a member. It does not switch sides while being dragged.
   const drawn = [bodies].flat().flatMap(b => skeleton(cs, r, b).lines).concat(s.connections.filter(c => ['link', 'cable'].includes(c.type) && (isSystem || bodies.includes(c.a) && bodies.includes(c.b))).map(c => [c.from, c.to].map(p => typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => evaluate(p[i] ?? 0, r.scope)))))
@@ -205,7 +206,9 @@ const signedValue = x => /^[fm][xyz]$/.test(x.comp) ? x.value * (x.t.F ?? x.t.M)
 function drawForces(E) {
   const g = new Map()
   for (const e of E) { const k = e.known ? e.key : e.con.id; if (!g.has(k)) g.set(k, []); g.get(k).push(e) }
-  $('forces').replaceChildren(...[...g].map(([k, rowItems]) => {
+  // A moment the problem asks for is not an arrow on screen, so it gets a line of its own
+  const asked = r.answers.filter(q => q.momentOf !== undefined).map(q => h('li', { class: 'asked' }, y('b', q.name), h('span', {}, `${O.formatNumber(q.value)} ${q.unit}`), h('small', {}, 'Asked in the problem')))
+  $('forces').replaceChildren(...asked, ...[...g].map(([k, rowItems]) => {
     const e = rowItems[0], c = e.con, found = new Map(rowItems.map(x => [x.known ? x.key : x.u.key, x]))
     const value = [...found.values()].map(x => { const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : signedValue(x); return [`${x.known ? O.loadLabel(x.load) : O.symbolOf(x.u)} = `, `${O.formatNumber(v)} ${m ? momentUnit() : forceUnit()}`, x.known] })
     const extra = c?.type === 'link' && Math.abs(e.value) > 1e-9 ? (e.value > 0 ? ', pulling now' : ', pushing now') : ''

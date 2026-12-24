@@ -2,6 +2,7 @@
 import { evaluate } from './expression.mjs'
 import { validate, assemble, scopeOf, defaults, bodyOf, len } from './solver.mjs'
 import { expandParts } from './memory.mjs'
+import { expandShorthand } from './shorthand.mjs'
 import { title, bodyName, loadLabel } from './explain.mjs'
 
 const list = x => Array.isArray(x) ? x : []
@@ -11,6 +12,7 @@ const attempt = f => { try { return f() } catch { return undefined } }
  * Returns { s, r, items }, or null if there is nothing to draw yet.
  * items, in build order: { k: key, title?: name shown in the list, kind } */
 export function draft(raw) {
+  raw = attempt(() => expandShorthand(raw)) ?? raw
   const dim = raw.dim === 3 ? 3 : 2, up = ['x', 'y', 'z'].includes(raw.up) ? raw.up : undefined
   const vals = attempt(() => defaults(raw)) ?? {}
   for (const [k, p] of Object.entries(raw.solve?.params ?? {})) vals[k] = attempt(() => evaluate(p.guess ?? p, vals)) ?? 1

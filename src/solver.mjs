@@ -55,9 +55,13 @@ export function validate(s) {
     body(l.body, w, false)
     if ('w0' in l || 'w1' in l) { need('w0' in l && 'w1' in l && Array.isArray(l.dir), `${w}: a distributed load needs w0, w1 and dir.`); point(l.from, w); point(l.to, w) }
     else if ('moment' in l) { if (l.at !== undefined) point(l.at, w) }
-    else { need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`); point(l.at, w); need([undefined, true, false].includes(l.cable) || ['number', 'string'].includes(typeof l.cable), `${w}: "cable" must be true or a length.`) }
+    else { need(Array.isArray(l.force), `${w}: needs "force", "size" with "toward", "angle" or "dir", "moment", or distributed load fields.`); point(l.at, w); need([undefined, true, false].includes(l.cable) || ['number', 'string'].includes(typeof l.cable), `${w}: "cable" must be true or a length.`) }
   }
-  for (const q of s.ask ?? []) need(q.expr !== undefined || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`)
+  for (const q of s.ask ?? []) if (q.momentOf !== undefined) {
+    const w = `Asked quantity "${q.name}"`; need(ids.has(q.momentOf) || (s.loads ?? []).some(l => l.id === q.momentOf), `${w}: "${q.momentOf}" is not a load or connection.`)
+    need(q.about !== undefined, `${w}: "about" is missing.`); if (Array.isArray(q.about) && typeof q.about[0] === 'string' && Object.hasOwn(s.points, q.about[0])) { need(q.about.length === 2, `${w}: a line needs two points.`); q.about.forEach(p => point(p, w)) } else point(q.about, w)
+  }
+  for (const q of s.ask ?? []) need(q.expr !== undefined || q.momentOf !== undefined || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`)
   for (const [k, g] of Object.entries(s.groups ?? {})) { need(Array.isArray(g.bodies) && g.bodies.length, `${k} group has no "bodies".`); g.bodies.forEach(b => body(b, `${k} group`, false)); need(!Object.hasOwn(s.bodies, k), `${k} is both a body and a group name.`) }
   for (const f of s.fbd ?? []) need(f === '*' || Object.hasOwn(s.bodies, f) || Object.hasOwn(s.groups ?? {}, f), `"fbd" contains "${f}", which is not defined.`)
   for (const d of s.diagrams ?? []) { need(s.dim === 2, 'N-V-M diagrams exist only in 2D scenes.'); body(d.body, 'Diagram', false); point(d.from, 'Diagram'); point(d.to, 'Diagram') }
@@ -77,6 +81,8 @@ export function assemble(s, vals) {
   const num = x => evaluate(x, sc)
   const vec = a => [num(a[0] ?? 0), num(a[1] ?? 0), num(a[2] ?? 0)]
   const P = Object.fromEntries(Object.entries(s.points).map(([k, p]) => [k, vec(p)]))
+  // Directions and forces may use the coordinates of points: "B.x"
+  for (const [k, p] of Object.entries(P)) AX.forEach((a, i) => { sc[k + '.' + a] = p[i] })
   const pos = p => Array.isArray(p) ? vec(p) : P[p]
   const unknowns = [], knowns = []
   const D = s.dim, M = D === 2 ? [2] : [0, 1, 2]
@@ -86,7 +92,7 @@ export function assemble(s, vals) {
     return out
   }
   for (const c of s.connections) {
-    const un = (comp, parts) => unknowns.push({ key: c.id + '.' + comp, con: c, comp, parts })
+    const un = (comp, parts) => unknowns.push({ key: c.id + '.' + comp, con: c, comp, parts, dim: D })
     if (c.type === 'pin' || c.type === 'fixed' || c.type === 'bearing') {
       let dirs = AX.slice(0, D).map((_, k) => k)
       if (c.type === 'bearing') {
@@ -178,6 +184,17 @@ export function scopeOf(s, r) {
   return sc
 }
 
+/** Moment of one load or connection force about a point, or about the line through two points (positive from the first to the second). */
+function momentOf(s, r, q) {
+  const line = Array.isArray(q.about) && typeof q.about[0] === 'string' && Object.hasOwn(r.P, q.about[0]), at = p => typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => evaluate(p[i] ?? 0, r.scope)), o = at(line ? q.about[0] : q.about)
+  let M = O
+  const take = (t, v) => { M = add(M, mul(add(t.F ? cross(sub(t.r, o), t.F) : O, t.M ?? O), v)) }
+  for (const u of r.unknowns) if (u.con.id === q.momentOf) take(u.parts[0], u.value)
+  for (const l of r.knowns) if (l.id === q.momentOf) take(l.parts[0], 1)
+  if (line) return dot(M, unit(sub(at(q.about[1]), o), `${q.name}: both points of the line are at the same place.`))
+  return q.comp ? M[AX.indexOf(q.comp)] : s.dim === 2 ? M[2] : len(M)
+}
+
 /** Solves the scene, finding unknown geometry (s.solve) as well. */
 export function solveScene(s, vals = defaults(s)) {
   const G0 = s.solve
@@ -216,7 +233,7 @@ export function solveScene(s, vals = defaults(s)) {
     if (typeof p === 'object') need((p.min === undefined || v[k] >= p.min - 1e-9) && (p.max === undefined || v[k] <= p.max + 1e-9), p.message ?? `${p.label ?? k} is outside its physical limits.`)
   }
   for (const c of s.limits ?? []) need(evaluate(c.expr, r.scope) >= -1e-9, c.message ?? 'These values do not fit the geometry.')
-  r.answers = (s.ask ?? []).map(q => ({ ...q, value: q.expr !== undefined ? evaluate(q.expr, r.scope) : r.scope[q.of + '.' + (q.comp ?? 'T')], refs: q.expr !== undefined ? variables(q.expr) : [q.of + '.' + (q.comp ?? 'T')] }))
+  r.answers = (s.ask ?? []).map(q => q.momentOf !== undefined ? { ...q, unit: q.unit ?? `${s.units?.force ?? 'N'}·${s.units?.length ?? 'm'}`, value: momentOf(s, r, q), refs: r.unknowns.filter(u => u.con.id === q.momentOf).map(u => u.key) } : ({ ...q, value: q.expr !== undefined ? evaluate(q.expr, r.scope) : r.scope[q.of + '.' + (q.comp ?? 'T')], refs: q.expr !== undefined ? variables(q.expr) : [q.of + '.' + (q.comp ?? 'T')] }))
   for (const q of r.answers) need(Number.isFinite(q.value), `Asked quantity "${q.name}" could not be computed. Check its "comp" field.`)
   r.warnings = []
   for (const u of r.unknowns) {

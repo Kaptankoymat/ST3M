@@ -130,7 +130,11 @@ export function createView(host, handlers = {}) {
   /** A rope or cable that carries a known load. If the point lies in the opening of a ring or hook, the rope loops around the material.
    *  Returns the distance from the point to the end of the rope, where the force arrow starts. */
   const ropeReach = new Map()
-  function drawLoadCable(id, body, length, p, n) {
+  function drawLoadCable(id, { body, length, anchored, side: wall }, p, n) {
+    if (anchored) { // The other end is a point of the figure: the whole cable is drawn and the arrow lies on it
+      const end = p.clone().addScaledVector(n, num(length) * k), ax = ['x', 'y', 'z'].reduce((a, b) => Math.abs(n[b]) > Math.abs(n[a]) + 1e-9 ? b : a), out = V(); out[ax] = -Math.sign(n[ax])
+      addRod(world, p, end, .035, COLORS.wood); drawSupport(end, wall ? m3(pt(wall)) : out, 'ring'); return 0
+    }
     world.updateMatrixWorld(true); ray.set(p.clone().applyMatrix4(world.matrixWorld), n)
     const hits = ray.intersectObjects(world.children, true).filter(x => x.object.userData.b === body).map(x => x.distance).filter((x, i, a) => !i || x - a[i - 1] > 1e-3)
     const loop = hits.length > 1 && hits.length % 2 === 0 && hits[0] > .05 && hits[1] - hits[0] < 1.2, start = loop ? hits[1] + .05 : 0
@@ -173,7 +177,7 @@ export function createView(host, handlers = {}) {
     const z = boundsOf(o.length ? o : [[0, 0, 0]]).z; bodyExtent = Math.max(z.x, z.y, z.z, 1e-9)
     // Leave room for ropes that carry a load; they may start on the far side of a ring
     for (const l of S.loads ?? []) if (l.cable && l.force) { const f = l.force.map(num), L = Math.hypot(...f), p = pt(l.at), n = [0, 1, 2].map(i => (f[i] ?? 0) / (L || 1)), ahead = Math.max(0, ...shapePoints([l.body]).map(q => n.reduce((a, x, i) => a + x * ((q[i] ?? 0) - (p[i] ?? 0)), 0)))
-      if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + Math.min(ahead, .5 * bodyExtent) + .1 * bodyExtent))) }
+      if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + (l.anchored ? 0 : Math.min(ahead, .5 * bodyExtent) + .1 * bodyExtent)))) }
     return o }
   const boundsOf = ps => { const b = new T.Box3(); ps.forEach(p => b.expandByPoint(m3(p))); return { c: b.getCenter(V()), z: b.getSize(V()) } }
   function frame(s, r, iso, keepView) {
@@ -216,6 +220,16 @@ export function createView(host, handlers = {}) {
     const t = [225, 315, 135, 45, 270, 90, 180, 0, 202, 247, 292, 337, 157, 112, 67, 22].map(x => x * Math.PI / 180).reduce((x, y) => empty(y) > empty(x) + .06 ? y : x)
     return [18 * Math.cos(t), -18 * Math.sin(t)]
   }
+  /** Where a dimension without "offset" goes: the nearest side of the figure that is empty, one row further out if a dimension is already there. */
+  function freeOffset(a, b, placed) {
+    const u = b.clone().sub(a).normalize(), mid = a.clone().lerp(b, .5), all = allPoints().map(pos), away = d => Math.max(...all.map(p => p.dot(d))) - mid.dot(d)
+    const sides = S.dim === 2 ? [V(u.y, -u.x), V(-u.y, u.x)] : [V(0, -1, 0), V(0, 0, 1), V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0)].filter(d => Math.abs(d.dot(u)) < .3).map(d => d.addScaledVector(u, -d.dot(u)).normalize())
+    if (S.dim === 2 && (sides[0].y > .01 || Math.abs(sides[0].y) <= .01 && sides[0].x < 0)) sides.reverse()
+    const need = d => away(d) + (S.dim === 3 && d.y > .9 ? 1.2 : 0), d = sides.reduce((x, y) => need(y) < need(x) - .25 ? y : x); let L = Math.min(1.7, Math.max(0, away(d)) + .6)
+    const clash = L => { const m = mid.clone().addScaledVector(d, L), h = a.distanceTo(b) / 2; return placed.some(q => { if (Math.abs(q.u.dot(u)) < .95) return false; const w = m.clone().sub(q.m), t = w.dot(u); return w.addScaledVector(u, -t).length() < .4 && Math.abs(t) < h + q.h - .05 }) }
+    for (let i = 0; i < 4 && clash(L); i++) L += .5
+    placed.push({ u, m: mid.clone().addScaledVector(d, L), h: a.distanceTo(b) / 2 }); return d.clone().multiplyScalar(L)
+  }
   const flat2 = p => S.dim === 2 ? [p[0], p[1], 0] : p
   /** Directions in a 3D free body: x, y, z */
   function drawAxes() {
@@ -256,7 +270,7 @@ export function createView(host, handlers = {}) {
     if (s.draft) for (const p of Object.values(r.P)) addBall(world, pos(p), .06, ARROW.neutral)
     const on = V(0, 0, s.dim === 2 ? .3 : 0)
     for (const o of d.arrows ?? []) {
-      const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable.body, o.cable.length, root, n) : 0
+      const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable, root, n) : 0
       const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on), e = arrow(p, f, L, ARROW[o.kind], o.into)
       const out = o.into ? n.clone().negate() : n
       const h = o.into ? e : e.clone().addScaledVector(n, .2)
@@ -279,12 +293,14 @@ export function createView(host, handlers = {}) {
 
     // Point names, dimensions, angles
     const usedNames = new Set(); for (const c of s.connections) for (const p of [c.at, c.from, c.to]) if (typeof p === 'string') usedNames.add(p)
+    for (const l of s.loads ?? []) if (typeof l.toward === 'string') usedNames.add(l.toward)
     for (const l of s.loads ?? []) if (typeof l.at === 'string') usedNames.add(l.at)
     const isoContacts = d.iso && [...d.iso].flatMap(contactsOf)
     for (const n of s.labels ?? [...usedNames].filter(n => /^\p{Lu}'?$/u.test(n))) if (r.P[n] && (!d.iso || isoContacts.some(p => len(sub(p, r.P[n])) < 1e-9))) tag(pos(r.P[n]).add(V(0, 0, .2)), n, 'point', 2, ...(d.iso && s.dim === 2 ? freeSide(r.P[n], d) : [-16, 18]))
     if (!d.iso) {
+      const placed = []
       for (const [i, o] of (s.dims ?? []).entries()) {
-        const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > .7 ? V(.12, 0, 0) : V(0, .12, 0)
+        const A = pt(o.from), B = pt(o.to), of = o.offset, f = of ? m3([of[0], of[1], of[2] ?? 0]) : freeOffset(pos(A), pos(B), placed), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > .7 ? V(.12, 0, 0) : V(0, .12, 0)
         if (a.distanceTo(b) < .05) continue
         addRod(world, a, b, .011, ARROW.neutral); for (const p of [a, b]) addRod(world, p.clone().sub(t), p.clone().add(t), .011, ARROW.neutral)
         const tagEl = tag(a.clone().lerp(b, .5), o.text ?? len(sub(B, A)).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (s.units?.length ?? 'm'), 'dim', 1); if (d.editable?.measure.has(i)) makeEditable(tagEl, 'dim', i)
@@ -326,7 +342,7 @@ export function createView(host, handlers = {}) {
   function render() {
     if (!S) return
     ren.render(scene, cam)
-    if (handlers.freeBody) S.dim === 3 ? drawAxes() : host.querySelector('.axes')?.remove()
+    S.dim === 3 ? drawAxes() : host.querySelector('.axes')?.remove()
     const w = host.clientWidth, h = host.clientHeight, put = handles.map(q => { const [X, Y] = toScreen(q.e); return { X, Y, a: 8, b: 8 } }), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
     for (const l of [...labels].sort((a, b) => b.on - a.on)) {
       const q = l.p.clone().project(cam); let x = (1 + q.x) * w / 2 + l.dx, y = (1 - q.y) * h / 2 + l.dy

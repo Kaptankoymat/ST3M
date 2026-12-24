@@ -12,7 +12,7 @@ export const formatNumber = (x, n = 2) => {
 
 export function symbolOf(u) {
   const c = u.con, L = c.label ?? c.id
-  if (c.type === 'pin' || c.type === 'fixed' || c.type === 'bearing') return u.comp[0] === 'm' ? `M_${L}${u.comp[1] === 'z' ? '' : u.comp[1]}` : `${L}_${u.comp[1]}`
+  if (c.type === 'pin' || c.type === 'fixed' || c.type === 'bearing') return u.comp[0] === 'm' ? `M_${L}${u.comp[1] === 'z' && u.dim !== 3 ? '' : u.comp[1]}` : `${L}_${u.comp[1]}`
   if (c.label) return c.label
   if (/^[TFN](_|$)/.test(c.id)) return c.id
   return { cable: 'T_', link: 'F_', roller: 'N_', rope: 'T_', force: '', moment: '' }[c.type] + c.id

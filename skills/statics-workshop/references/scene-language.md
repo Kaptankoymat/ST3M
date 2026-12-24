@@ -4,7 +4,7 @@ A scene is a single JSON object. Wherever a number is expected you can write a n
 
 Contents: [Axes](#axes-and-units) · [Points and bodies](#points-and-bodies) · [Connections](#connections-unknowns) · [Loads](#loads-knowns) · [Asked quantities](#asked-quantities) · [Sliders](#sliders-and-unknown-geometry) · [Free body and text](#free-body-and-text) · [Drawing](#drawing) · [Starting from an old model](#starting-from-an-old-model) · [Patterns](#common-patterns) · [Example](#small-example)
 
-In a live build you send this object in pieces (SKILL.md, step 3). The last piece also has `"done": true`. A part tied to a point that has not arrived yet stays hidden until that point arrives.
+In a live build you send this object in pieces (SKILL.md, step 4). The last piece also has `"done": true`. A part tied to a point that has not arrived yet stays hidden until that point arrives.
 
 ## Axes and units
 
@@ -42,6 +42,8 @@ Each has a unique `id` (letters, digits, `_`). The force found is the one **acti
 | `force` | `at, a, dir` | `F`. External force of unknown size |
 | `moment` | `a, at, dir` | `M`. External moment of unknown size |
 
+In 3D the components are `fx fy fz` and for `fixed` also `mx my mz`. `dir`, `normal` and `axis` can be `[x, y, z]` or `{"from": "A", "to": "D"}`.
+
 Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F_AB"), `spring: true` (draws a spring), `look: "piston"` (draws a cylinder), `side: [1, 0]` (direction from the ground to the body; write it for supports on a wall), `bothSides: true` (if a roller can hold in both directions).
 
 `name` appears next to the force in the free-body list: it says which force stands for which part.
@@ -54,10 +56,16 @@ Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F
 {"id": "M", "name": "Applied moment", "label": "M", "body": "beam", "at": "C", "moment": -20}
 ```
 
+- **Short forms for a force** (instead of `force`): `size` with one of
+  - `"toward": "E"`: from `at` towards a point. With `"cable": true` the whole cable is drawn up to that point with a small anchor there; `side` turns the anchor to its wall (`[0, 0, 1]`: the wall is behind, facing +z).
+  - `"angle": -30`: 2D, degrees counterclockwise from +x.
+  - `"dir": [3, 4, 0]` or `"dir": {"from": "A", "to": "B"}`: only the direction counts.
+
+  `{"id": "T", "name": "Cable CE", "label": "T_CE", "body": "pipe", "at": "C", "toward": "E", "size": 840, "cable": true}`
 - A distributed load has intensity `w0` at `from` and `w1` at `to`, linear in between. Split a parabolic load into parts or write its resultant.
 - In 3D `moment` is a vector: `[0, 200, 0]`. A clockwise 2D moment is negative.
 - `hang: true`: the arrow is drawn leaving the point. Use it for hanging weights.
-- `cable: true`: the known force pulls through a rope, cable or chain. The left pane draws the rope and puts the arrow at its end; it turns with the force. If the point lies in the opening of a ring or hook, the rope loops around the material. The free body still shows only the arrow. For a rope of a certain length write a number: `"cable": 2`. A rope of **unknown** tension is a `cable` connection instead.
+- `cable: true`: the known force pulls through a rope, cable or chain. The left pane draws the rope and puts the arrow at its end; it turns with the force. If the point lies in the opening of a ring or hook, the rope loops around the material. The free body still shows only the arrow. For a rope of a certain length write a number or expression: `"cable": 2`. A rope of **unknown** tension is a `cable` connection instead.
 - The student grabs point and distributed loads by the tip. If the point of a load is used in no connection and no `shape`, it can also slide along the part; so give a load on a beam its own point.
 
 ## Asked quantities
@@ -66,7 +74,9 @@ Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F
 "ask": [{"name": "F_AB", "of": "AB", "comp": "T"}, {"name": "Length AC", "expr": "d/cos(a)", "unit": "m"}]
 ```
 
-Expressions may use results such as `AB.T`, `C.fx`, `C.mag` and coordinates such as `A.x`.
+Expressions may use results of connections (`AB.T`, `C.fx`, `C.mag`), coordinates (`A.x`) and `params`, but not loads.
+
+**Moment of a force**, given or unknown: `{"name": "Moment of T about OA", "momentOf": "T", "about": ["O", "A"]}`. `about` is a point (2D: counterclockwise positive; 3D: the magnitude, or one component with `"comp": "x"`) or a line through two points (positive from the first to the second). `momentOf` is the `id` of a load or connection. The value gets its own line on the screen and follows every change.
 
 ## Sliders and unknown geometry
 
@@ -113,10 +123,10 @@ You can define your own part: `"parts": {"barrel": [{"cyl": [[0, 0], [0, -0.5]],
 
 - In a 2D scene you may add a third number to a `shape` coordinate: `[1, 2, 0.15]` brings the part forward. This separates bars that cross without being connected.
 - The free-body pane does not show the `shape` drawing; from the axes of `bar`, `cyl` and `tube` it derives lines that join the points where forces act. A pulley (`disk`) becomes a circle, a box or plate its outline. If the resulting line does not describe the part, write it yourself on the body: `"line": [["A", "B", "C"]]`.
-- `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Code writes the length; `offset` is in screen scale, 0.5 to 1.5 looks good; `[0, -1]` puts the dimension below the object, `[1, 0]` to its right. In 3D write three components along the scene axes: `[0, 0, -0.8]`.
+- `dims`: `["A-B", "H.y"]`. `"A-B"` is the distance between two points, `"H.y"` the coordinate of a point measured from the axis plane. The app finds a free place. To choose it yourself: `{"from": "A", "to": "B", "offset": [0, -1]}`, in screen scale along the scene axes.
 - The student can click loads, `dims` and `angles` that depend on an angle in `params` and type a new number. If a dimension depends on a parameter the parameter changes, otherwise the points at one end of the dimension shift. A length found by `solve` cannot be typed.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` and `to`: a direction or a point.
-- A 3D scene is seen from the +x and +z side, slightly from the right; the student can rotate it.
+- A 3D scene is seen from the +x and +z side, slightly from the right; the student can rotate it. The app shows the directions of x, y, z; do not draw axes.
 - `labels`: names of the points to show; an empty list shows none.
 
 ## Starting from an old model
@@ -141,6 +151,7 @@ With `"base": "ID"` that model is taken and what you write is applied on top of 
 - **A point measured from another point:** points cannot see each other (`"B.x+x"` does not work), so put the shared length into `params` as a constant: `"LB+x"`.
 - **Unknown load** ("find the balancing mass"): use a `force` connection and ask for the mass with `"expr": "L.F/g"` in `ask`.
 - **Hook, eyebolt or bracket pulled by known forces** ("find the resultant"): the object is a `rigid` held by a `fixed` support at the wall, the ropes are loads with `cable: true`. Ask for the resultant from the reaction: `"expr": "sqrt(A.fx^2+A.fy^2)"`. If the figure gives no distance to the wall, assume one and write in `assumptions` that only the wall moment depends on it.
+- **Moment of a cable force about a line** ("about the diagonal AD of the frame"): the frame with its real hinges, the cable as a load with `toward`, `ask` with `momentOf`. Hinges on one line let the frame turn; if the problem gives nothing else that holds it, add `{"id": "M", "type": "moment", "a": "frame", "at": "A", "dir": {"from": "A", "to": "D"}, "name": "Holding moment"}`.
 - **Smooth wall:** `roller` with `normal` pointing out of the wall.
 - **Pairs of 3D hinges or bearings:** write only the reactions the problem allows, otherwise the system becomes indeterminate.
 

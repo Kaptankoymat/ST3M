@@ -21,7 +21,7 @@ The open page processes every document you write to the `scene` collection at on
 
 - A new number needs no version. To change an existing document, pass its version.
 - When the pieces are done, list the collection **to a file** (for example `db_list` with `as_file: true`) and give the file to `prepare`. If you cannot list to a file, write the pieces yourself as a single `scene.json` and pass that; the command reads both.
-- To show the photo too, upload the image to the problem page as an asset and pass the returned address with `--photo /_blob/...`. If it cannot be uploaded, carry on without the photo.
+- Only if the student asks for the photo on the page: upload it to the problem page as an asset and write `{"image": "/_blob/..."}` with the returned address as `scene/90`.
 
 ## Read and write the memory
 

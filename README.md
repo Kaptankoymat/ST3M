@@ -35,13 +35,14 @@ To try it without Claude, download [this file](https://github.com/Kaptankoymat/S
 |---|---|
 | Particle and rigid-body equilibrium, 2D and 3D | Friction |
 | Trusses: joints and sections | Centroids, moments of inertia |
-| Frames, machines, pulleys | Vector addition, force system reduction |
-| Cables and springs | Diagrams of curved members |
+| Frames, machines, pulleys | Force system reduction |
+| Resultants, moment of a force about a point or a line | Diagrams of curved members |
+| Cables and springs | |
 | N, V, M diagrams of straight beams | |
 
 ### How far can you trust the result?
 
-AI builds the model, **code computes the numbers** and checks equilibrium separately. The one thing code cannot catch is a misread figure. So, where the environment allows it, a second AI reads the same figure independently and the results are compared. Have a look at the "Problem and data as read" list yourself too.
+AI builds the model, **code computes the numbers** and checks equilibrium separately. The one thing code cannot catch is a misread figure. So the AI compares every force and support in the finished model with the figure once more. Have a look at the "Problem and data as read" list yourself too.
 
 ### It gets faster as you use it
 

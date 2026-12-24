@@ -8,6 +8,7 @@ export const LIFETIME = { fresh: 3, warm: 10 }, PERMANENT_USES = 2, ARCHIVE_SIZE
 export const emptyLibrary = () => ({ counter: 0, lastId: null, active: [], archive: [] })
 const isObject = x => x && typeof x === 'object' && !Array.isArray(x)
 
+const without = (x, keys) => Object.fromEntries(Object.entries(x).filter(([k]) => !keys.includes(k)))
 /** null deletes; connections and loads match by "id", ask by "name". */
 function merge(x, y, paths) {
   if (paths === 'params') {
@@ -24,7 +25,7 @@ function merge(x, y, paths) {
   const an = { connections: 'id', loads: 'id', ask: 'name' }[paths]
   if (an && Array.isArray(x) && Array.isArray(y)) {
     const o = x.map(e => structuredClone(e))
-    for (const e of y) { const i = o.findIndex(q => q[an] === e[an]); if (e.remove) { if (i >= 0) o.splice(i, 1) } else if (i >= 0) o[i] = 'type' in e && e.type !== o[i].type || 'force' in e && !('force' in o[i]) || 'w0' in e && !('w0' in o[i]) ? e : { ...o[i], ...e }; else o.push(e) }
+    for (const e of y) { const i = o.findIndex(q => q[an] === e[an]); if (e.remove) { if (i >= 0) o.splice(i, 1) } else if (i >= 0) o[i] = 'size' in o[i] && 'force' in e && !('size' in e) ? { ...without(o[i], ['size', 'toward', 'angle', 'dir']), ...e } : 'type' in e && e.type !== o[i].type || 'force' in e && !('force' in o[i]) || 'w0' in e && !('w0' in o[i]) ? e : { ...o[i], ...e }; else o.push(e) }
     return o
   }
   return structuredClone(y)

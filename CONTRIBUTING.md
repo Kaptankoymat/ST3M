@@ -23,6 +23,7 @@ The browser tests need Python and Playwright: `python3 tests/browser.py` and `py
 |---|---|
 | `src/solver.mjs` | General 2D/3D equilibrium solver |
 | `src/expression.mjs` | Safe evaluator for expressions such as `L*cos(a)` |
+| `src/shorthand.mjs` | Short forms of the scene language: `toward`, `size`, `"A-B"` |
 | `src/explain.mjs` | Labels, equation terms and the solution path |
 | `src/skeleton.mjs` | The plain lines of the free body |
 | `src/view.mjs` | Three.js view and dragging |

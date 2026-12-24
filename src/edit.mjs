@@ -19,6 +19,7 @@ export const toInput = x => String(+x.toPrecision(7))
 
 const point3 = (p, sc) => [0, 1, 2].map(i => evaluate(p[i] ?? 0, sc))
 export const evalPoints = (s, vals) => Object.fromEntries(Object.entries(s.points).map(([k, p]) => [k, point3(p, { g: G, ...vals })]))
+const coordinates = (s, vals) => Object.fromEntries(Object.entries(evalPoints(s, vals)).flatMap(([k, p]) => p.map((x, i) => [k + '.' + 'xyz'[i], x])))
 const where = (s, vals) => { const P = evalPoints(s, vals), sc = { g: G, ...vals }; for (const k in P) 'xyz'.split('').forEach((a, i) => { sc[k + '.' + a] = P[k][i] }); return p => typeof p === 'string' ? P[p] : point3(p, sc) }
 
 export const dimLength = (s, vals, d) => { const y = where(s, vals); return len(sub(y(d.to), y(d.from))) }
@@ -29,7 +30,7 @@ export function angleValue(s, vals, o) {
 /** An angle measured to the direction of a force follows that force when the student turns it. */
 export function followForces(s, vals, forces) {
   if (!s.angles?.length || !Object.keys(forces).length) return s.angles
-  const sc = { g: G, ...vals }, y = where(s, vals), dir = l => { const F = point3(l.force, sc), L = len(F); return L > 1e-12 ? mul(F, 1 / L) : null }
+  const y = where(s, vals), sc = { g: G, ...vals, ...coordinates(s, vals) }, dir = l => { const F = point3(l.force, sc), L = len(F); return L > 1e-12 ? mul(F, 1 / L) : null }
   const pulled = (s.loads ?? []).map((l, i) => ({ l, F: forces[l.id ?? 'load' + (i + 1)] })).filter(q => q.F && q.l.force && len(q.F) > 1e-12)
   const arm = (x, at) => { if (typeof x === 'string') return x; const d = point3(x, sc), q = pulled.find(({ l }) => { const u = dir(l); return u && len(sub(y(l.at), y(at))) < 1e-9 && dot(u, d) > (1 - 1e-9) * len(d) }); return q ? q.F : x }
   // Only the arm written with a parameter belongs to the force; the other one is the reference axis
