@@ -6,7 +6,7 @@ This project is created for engineering students who wants to learn the systems 
 
 ![Sistem ve serbest cisim yan yana](docs/ekran.png)
 
-- **Solda sistem, sağda serbest cisim.** İkisi aynı açıyla durur, birini döndürünce öteki de döner. Kaldırılan parçalar soluk bir iz olarak kalır; hangi kuvvetin neyin yerine geldiğini görürsün.
+- **Solda sistem, sağda serbest cisim.** Solda 3B model, sağda ders kitabındaki gibi sade çizgiler ve oklar. 3B sorularda ikisi birlikte döner.
 - **Kuvveti tut, çek.** Ucundan çekince büyür ve döner, noktasından tutunca parça boyunca kayar. Mesnet tepkileri ve çubuk kuvvetleri anında değişir.
 - **Sayıya tıkla, değiştir.** Altı noktalı her değerin (yük, ölçü, açı, kütle) üstüne yenisini yazabilirsin; `28*g` gibi işlemler de olur.
 - **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüm ya da kesim, istersen bütün düzenek.
@@ -15,7 +15,7 @@ This project is created for engineering students who wants to learn the systems 
 
 ## Kullanım
 
-**Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Her soru sana ait, özel bir sayfada açılır.
+**Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Her soru sana ait, özel bir sayfada açılır. Skill her oturumda uygulamanın güncel dosyalarını bu depodan alır; yeniden kurman gerekmez.
 
 **Claude olmadan:** [skill/assets/statik-atolyesi.html](skill/assets/statik-atolyesi.html) dosyasını indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
 
@@ -63,6 +63,7 @@ Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `
 | `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
 | `src/hafiza.mjs`, `src/parcalar.mjs` | Model hafızası, farkla yazma, hazır parçalar |
 | `src/taslak.mjs` | Canlı kurulum: yarım sahnenin çizilebilen kısmı |
+| `src/iskelet.mjs` | Serbest cismin sade çizgileri |
 | `src/deger.mjs` | Ekrandaki sayının üstüne yazma |
 | `src/hafiza.html` | Hatırlanan modellerin sayfası |
 | `src/gorunum.mjs` | İki pencereli Three.js görünümü ve çekme |

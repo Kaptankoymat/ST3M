@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Statik Atölyesi</title>
-<meta name="claude:search" content="Statik sorularının 3B simülasyonu. Solda sistem, sağda aynı açıyla serbest cisim diyagramı durur; kullanıcı kuvvetleri tutup çeker, mesnet tepkileri ve çubuk kuvvetleri canlı değişir. Statics simulator, interactive free-body diagram.">
+<meta name="claude:search" content="Statik sorularının 3B simülasyonu. Solda sistem, sağda sade çizgilerle serbest cisim diyagramı durur; kullanıcı kuvvetleri tutup çeker, mesnet tepkileri ve çubuk kuvvetleri canlı değişir. Statics simulator, interactive free-body diagram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
@@ -27,6 +27,7 @@ section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#sag{bor
 .tek{grid-template-rows:minmax(0,1fr)}.tek header{display:none}
 .duz{cursor:text}.et.duz{pointer-events:auto;text-decoration:underline dotted;text-underline-offset:3px}.et.duz:hover{background:var(--fill)}button.duz,button.deger{min-height:0;border:0;padding:0 2px;background:none;border-radius:4px;text-decoration:underline dotted;text-underline-offset:3px;cursor:text}button.duz:hover{background:var(--fill)}
 #degistir{position:fixed;z-index:9;display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--soft);box-shadow:0 6px 24px #0004;max-width:min(280px,92vw)}#degistir label{font-size:14px;color:var(--soft)}#degistir div{display:flex;align-items:center;gap:8px}#yeni{width:130px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:600;font-variant-numeric:tabular-nums}#olmadi{font-size:14px;color:var(--bad)}#olmadi:empty{display:none}
+.eksen{position:absolute;left:8px;bottom:6px;pointer-events:none}.eksen line{stroke:var(--soft);stroke-width:1.6}.eksen text{font-size:13px;font-weight:600;fill:var(--soft);text-anchor:middle}
 .etiketler{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .et{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1.25;padding:2px 6px;border-radius:5px;background:light-dark(#ffffffd9,#141517d9)}.et.kuv{font-weight:600;font-size:15px;pointer-events:auto;color:light-dark(color-mix(in oklab,var(--r),#000 22%),color-mix(in oklab,var(--r),#fff 45%))}.et.nok{font-weight:600;background:none;padding:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg)}.et.olc{font-size:13px;color:var(--soft)}
 .et.halka{width:24px;height:24px;padding:0;border-radius:50%;background:none;border:2.5px solid var(--r);pointer-events:auto}
@@ -4492,6 +4493,115 @@ three/build/three.module.js:
   // src/gorunum.mjs
   var T = __toESM(require_three(), 1);
   var import_OrbitControls = __toESM(require_three(), 1);
+
+  // src/iskelet.mjs
+  var kis = (x, a, b) => Math.min(b, Math.max(a, x));
+  var uzerinde = (p, [a, b]) => {
+    const d = sub(b, a), L = dot(d, d);
+    return L < 1e-18 ? a : add(a, mul(d, kis(dot(sub(p, a), d) / L, 0, 1)));
+  };
+  function enYakin(A, B) {
+    const d1 = sub(A[1], A[0]), d2 = sub(B[1], B[0]), w = sub(A[0], B[0]), a = dot(d1, d1), e = dot(d2, d2), b = dot(d1, d2), c = dot(d1, w), f = dot(d2, w), n = a * e - b * b;
+    const aday = [A[0], A[1]].map((p) => [p, uzerinde(p, B)]).concat([B[0], B[1]].map((p) => [uzerinde(p, A), p]));
+    if (n > 1e-12 * a * e) {
+      const s2 = kis((b * f - c * e) / n, 0, 1), p = add(A[0], mul(d1, s2)), q = uzerinde(p, B);
+      aday.push([uzerinde(q, A), q]);
+    }
+    return aday.reduce((x, y2) => len(sub(...y2)) < len(sub(...x)) - 1e-12 ? y2 : x);
+  }
+  function iskelet(s2, r2, b) {
+    const num = (x) => hesapla(x, r2.scope), duz2 = (p) => s2.dim === 2 ? [p[0], p[1], 0] : p, pt = (p) => duz2(typeof p === "string" ? r2.P[p] : [0, 1, 2].map((i) => num(p[i] ?? 0)));
+    const T2 = [], N = [], koy2 = (L, p) => {
+      p = duz2(p);
+      if (!L.some((q) => len(sub(p, q)) < 1e-9)) L.push(p);
+    };
+    for (const u of [...r2.unknowns, ...r2.knowns]) for (const t of u.parts) if (t.body === b && t.r) {
+      if (u.spread) {
+        koy2(T2, u.spread.p);
+        koy2(T2, u.spread.q);
+      } else {
+        koy2(T2, t.r);
+        koy2(N, t.r);
+      }
+    }
+    const C = cismi(s2, b), sh = C.shape ?? [], out = { cizgi: [], daire: [], nokta: N };
+    if (T2.length < 2 && C.type === "particle" || !T2.length) return out;
+    if (C.line) return { ...out, cizgi: C.line.flatMap((l) => l.slice(1).map((p, i) => [pt(l[i]), pt(p)])) };
+    let boy2 = Math.max(0, ...T2.flatMap((p) => T2.map((q) => len(sub(p, q)))));
+    const tol = Math.max(1e-9, 0.012 * boy2);
+    const el = sh.flatMap((q) => ["bar", "cyl", "tube"].flatMap((k) => q[k] ? q[k].slice(1).map((p, i) => [pt(q[k][i]), pt(p)]) : [])).filter(([p, q]) => len(sub(p, q)) > tol).map((u) => ({ u, k: T2.filter((p) => len(sub(uzerinde(p, u), p)) < tol).map((p) => uzerinde(p, u)), es: T2.filter((p) => len(sub(uzerinde(p, u), p)) < tol) }));
+    const tutulan = T2.filter((p) => el.some((e) => e.es.includes(p)));
+    let parca = el;
+    if (tutulan.length < 2 || !el.some((e) => e.k.length > 1) && el.length < 2) {
+      const d = sh.find((q) => q.disk && T2.some((p) => {
+        const L = len(sub(p, pt(q.disk)));
+        return L < tol || Math.abs(L - num(q.r ?? 0)) < tol;
+      }));
+      if (d) return { ...out, daire: [{ c: pt(d.disk), r: num(d.r), n: d.axis ? pt(d.axis) : [0, 0, 1] }] };
+      const kutu = sh.filter((q) => q.box).map((q) => ({ c: pt(q.box), z: q.size.map(num), a: q.turn && s2.dim === 2 ? num(q.turn) * Math.PI / 180 : 0 })).sort((x, y2) => y2.z[0] * y2.z[1] - x.z[0] * x.z[1])[0], lev = sh.find((q) => q.plate);
+      let hat2 = [];
+      if (lev) {
+        const p = lev.plate.map(pt);
+        hat2 = p.map((q, i) => [q, p[(i + 1) % p.length]]);
+      } else if (kutu) {
+        const { c, z, a } = kutu, k = (x, y2, t) => {
+          const X = x * z[0] / 2, Y = y2 * z[1] / 2;
+          return [c[0] + X * Math.cos(a) - Y * Math.sin(a), c[1] + X * Math.sin(a) + Y * Math.cos(a), s2.dim === 2 ? 0 : c[2] + t * (z[2] ?? 0) / 2];
+        };
+        const yuz = (t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y2]) => k(x, y2, t)), kapa = (p) => p.map((q, i) => [q, p[(i + 1) % 4]]);
+        hat2 = s2.dim === 2 ? kapa(yuz(0)) : [...kapa(yuz(-1)), ...kapa(yuz(1)), ...yuz(-1).map((p, i) => [p, yuz(1)[i]])];
+      }
+      if (hat2.length && T2.length > 1 || hat2.length && kutu) {
+        const icinde = (p) => {
+          const K = hat2.flat(), en = (i) => Math.min(...K.map((q) => q[i])) - tol <= p[i] && p[i] <= Math.max(...K.map((q) => q[i])) + tol;
+          return [0, 1, 2].every(en);
+        };
+        return { ...out, cizgi: [...hat2, ...T2.filter((p) => !icinde(p)).map((p) => [p, hat2.map((h2) => uzerinde(p, h2)).reduce((x, y2) => len(sub(y2, p)) < len(sub(x, p)) ? y2 : x)])] };
+      }
+      parca = [];
+    }
+    const oge = [...parca.map((e) => ({ ...e, bag: [] })), ...T2.filter((p) => !parca.some((e) => e.es.includes(p))).map((p) => ({ u: [p, p], k: [p], es: [p], bag: [] }))];
+    const kok = oge.map((_, i) => i), bul = (i) => kok[i] === i ? i : kok[i] = bul(kok[i]), aday = [];
+    for (let i = 0; i < oge.length; i++) for (let j = i + 1; j < oge.length; j++) {
+      const [p, q] = enYakin(oge[i].u, oge[j].u);
+      aday.push({ i, j, p, q, L: len(sub(p, q)) });
+    }
+    const bag = [];
+    for (const a of aday.sort((x, y2) => x.L - y2.L)) if (bul(a.i) !== bul(a.j)) {
+      kok[bul(a.i)] = bul(a.j);
+      bag.push(a);
+    }
+    let canli = new Set(oge.keys()), B = bag;
+    for (let dur = false; !dur; ) {
+      dur = true;
+      for (const i of canli) if (!oge[i].k.length && B.filter((a) => a.i === i || a.j === i).length < 2) {
+        canli.delete(i);
+        B = B.filter((a) => a.i !== i && a.j !== i);
+        dur = false;
+      }
+    }
+    for (const i of canli) {
+      const { u, k } = oge[i], K = [...k, ...B.flatMap((a) => a.i === i ? [a.p] : a.j === i ? [a.q] : [])], d = sub(u[1], u[0]), t = K.map((p2) => dot(sub(p2, u[0]), d)), p = K[t.indexOf(Math.min(...t))], q = K[t.indexOf(Math.max(...t))];
+      if (len(sub(p, q)) > tol) out.cizgi.push([p, q]);
+    }
+    for (const a of B) if (a.L > tol) out.cizgi.push([a.p, a.q]);
+    return out;
+  }
+  var binerMi = (cizgi, p, d) => cizgi.some(([a, b]) => {
+    const L = len(sub(b, a)), u = mul(sub(b, a), 1 / L);
+    if (len(cross(u, d)) > 0.3 * len(d) || len(sub(uzerinde(p, [a, b]), p)) > 0.01 * L) return false;
+    return [a, b].some((q) => dot(sub(q, p), d) > 0.02 * L * len(d));
+  });
+  function tekNokta(r2, b) {
+    let ilk;
+    for (const u of [...r2.unknowns, ...r2.knowns]) for (const t of u.parts) if (t.body === b && t.r) {
+      if (!ilk) ilk = t.r;
+      else if (len(sub(ilk, t.r)) > 1e-9) return false;
+    }
+    return true;
+  }
+
+  // src/gorunum.mjs
   var RENK = { steel: 7176077, navy: 2767433, light: 12832212, orange: 15763997, teal: 1416332, wood: 12618322, red: 13123631, blue: 4159689, green: 6067288, concrete: 11117980, white: 15987180, black: 2304045, yellow: 15778620 };
   var OK = { yuk: 14832667, tepki: 8015824, cekme: 2060256, basi: 13706831, notr: 8095632 };
   var V = (x = 0, y2 = 0, z = 0) => new T.Vector3(x, y2, z);
@@ -4782,20 +4892,84 @@ three/build/three.module.js:
       R = r2;
       sira3 = s2.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s2.up ?? "z"] : [0, 1, 2];
       const A = kapsa(hepsi()), boy2 = (z2) => Math.max(z2.x / 6.4, z2.y / 3.9, z2.z / 5, 1e-9);
+      let yatay = false;
       ctr = A.c;
       k = 1 / boy2(A.z);
       let z = A.z.clone().multiplyScalar(k);
       if (iso) {
-        const ps = [...iso].flatMap((b) => [...temaslar(b), ...sekilNoktalari([b])]), B = kapsa(ps);
-        if (boy2(B.z) * k < 0.42) {
-          ctr = B.c;
-          k = Math.min(1 / Math.max(boy2(B.z), 1e-9), k * 2.2);
-          z = B.z.multiplyScalar(k).max(V(1, 1, 1));
-        }
+        const ps = [...iso].flatMap((b) => {
+          const q = iskelet(s2, r2, b);
+          return [...temaslar(b), ...q.cizgi.flat(), ...q.daire.flatMap((d) => [-1, 1].flatMap((t) => [0, 1, 2].map((i) => d.c.map((x, j) => x + (i === j ? t * d.r : 0)))))];
+        }), B = kapsa(ps);
+        yatay = s2.dim === 2 && [...r2.unknowns, ...r2.knowns].some((u) => u.parts.some((t) => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6));
+        ctr = B.c;
+        k = Math.min(1 / Math.max(boy2(B.z), yatay ? B.z.x / 4.8 : 0, 1e-9), k * 2.2);
+        z = B.z.multiplyScalar(k).max(V(1, 1, 1));
+      }
+      if (olay2.serbest) {
+        gen = Math.max(5.6, Math.max(z.x, z.z * 0.9) + (yatay ? 7.6 : 3.9));
+        yuk = Math.max(4.8, z.y + 4.2);
+        return acikalsin ? boyutla() : ortala();
       }
       gen = Math.max(5.6, Math.max(z.x, z.z * 0.9) + 3.3);
       yuk = Math.max(4.8, z.y + 4);
       acikalsin ? boyutla() : ortala();
+    }
+    function cizgiCiz(iso) {
+      const m = getComputedStyle(host).color.match(/[\d.]+/g)?.slice(0, 3).map(Number), ink = m?.length === 3 ? m[0] << 16 | m[1] << 8 | m[2] : OK.notr, hat2 = (a, b, w = 0.032) => mil(world, a, b, w, ink);
+      for (const b of iso) {
+        const q = iskelet(S, R, b);
+        sahip = b;
+        for (const [x, y2] of q.cizgi) hat2(pos(x), pos(y2));
+        for (const c of q.daire) {
+          const o = mesh(world, new T.TorusGeometry(c.r * k, 0.026, 8, 72), ink, pos(c.c));
+          o.quaternion.setFromUnitVectors(V(0, 0, 1), m3(c.n).normalize());
+        }
+        for (const p of q.nokta) top_(world, pos(p), 0.06, ink);
+      }
+      sahip = null;
+      for (const c of S.connections) if (["link", "cable"].includes(c.type) && iso.has(c.a) && iso.has(c.b)) hat2(pos(duz2(pt(c.from))), pos(duz2(pt(c.to))), 0.02);
+      else if (c.type === "rope" && c.pulls.filter((p) => p.body && p.body !== "ground").every((p) => iso.has(p.body))) {
+        const g = c.route ? c.route.slice(1).map((p, i) => [c.route[i], p]) : c.pulls.filter((p) => "toward" in p).map((p) => [p.at, p.toward]);
+        for (const [a, b] of g) hat2(pos(duz2(pt(a))), pos(duz2(pt(b))), 0.02);
+      }
+    }
+    function yonler(p, d) {
+      const o = [], P = duz2(p);
+      for (const b of d.iso) for (const [x, y2] of iskelet(S, R, b).cizgi) {
+        const L = len(sub(y2, x));
+        if (len(cross(sub(P, x), sub(y2, x))) < 0.01 * L * L) {
+          for (const q of [x, y2]) if (len(sub(q, P)) > 0.02 * L && len(sub(P, x)) + len(sub(P, y2)) < 1.01 * L) o.push(sub(q, P));
+        }
+      }
+      for (const c of S.connections) if (["link", "cable"].includes(c.type) && d.iso.has(c.a) && d.iso.has(c.b)) {
+        const a = duz2(pt(c.from)), b = duz2(pt(c.to));
+        if (len(sub(a, P)) < 1e-9) o.push(sub(b, a));
+        if (len(sub(b, P)) < 1e-9) o.push(sub(a, b));
+      }
+      for (const q of d.oklar ?? []) if (len(sub(duz2(q.p), P)) < 1e-9) o.push(q.uc ? q.F.map((x) => -x) : q.F);
+      return o;
+    }
+    function bosYon(p, d) {
+      const A = yonler(p, d).map((v) => Math.atan2(v[1], v[0])), fark = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), bos = (t2) => Math.min(Math.PI, ...A.map((a) => fark(a, t2)));
+      const t = [225, 315, 135, 45, 270, 90, 180, 0, 202, 247, 292, 337, 157, 112, 67, 22].map((x) => x * Math.PI / 180).reduce((x, y2) => bos(y2) > bos(x) + 0.06 ? y2 : x);
+      return [18 * Math.cos(t), -18 * Math.sin(t)];
+    }
+    const duz2 = (p) => S.dim === 2 ? [p[0], p[1], 0] : p;
+    function eksenCiz() {
+      const ns = "http://www.w3.org/2000/svg", e = (t, a, x) => {
+        const q = document.createElementNS(ns, t);
+        for (const n in a) q.setAttribute(n, a[n]);
+        if (x) q.textContent = x;
+        return q;
+      };
+      const g = e("svg", { class: "eksen", width: 84, height: 84, viewBox: "-42 -42 84 84", "aria-hidden": "true" });
+      ["x", "y", "z"].forEach((n, i) => {
+        const v = m3([0, 1, 2].map((j) => +(i === j))).transformDirection(cam.matrixWorldInverse), a = v.x * 26, b = -v.y * 26, l = Math.hypot(a, b) || 1;
+        g.append(e("line", { x1: 0, y1: 0, x2: a, y2: b }), e("text", { x: a + a / l * 9, y: b + b / l * 9 + 4 }, n));
+      });
+      host.querySelector(".eksen")?.remove();
+      host.append(g);
     }
     function ciz2(s2, r2, d) {
       S = s2;
@@ -4809,7 +4983,7 @@ three/build/three.module.js:
       tutamak = [];
       sira = 1;
       altY = Math.min(...Object.values(r2.P).map((p) => pos(p).y));
-      const enb = Math.max(1e-9, ...r2.unknowns.map((u) => Math.abs(u.value))), icinde = (b) => !d.iso || d.iso.has(b);
+      const enb = Math.max(1e-9, ...r2.unknowns.map((u) => Math.abs(u.value)));
       if (s2.dim === 3) {
         const g = new T.GridHelper(16, 16, 9214114, 9214114);
         g.material.transparent = true;
@@ -4817,9 +4991,10 @@ three/build/three.module.js:
         g.position.y = altY - 0.12;
         world.add(g);
       }
-      const IZ = 0.13, SOLUK = d.secili ? 0.38 : 1;
-      for (const b of Object.keys(s2.bodies)) {
-        solgun = d.iso ? icinde(b) ? 1 : IZ : !d.secili || d.secili.has(b) ? 1 : SOLUK;
+      const SOLUK = d.secili ? 0.38 : 1;
+      if (d.iso) cizgiCiz(d.iso);
+      else for (const b of Object.keys(s2.bodies)) {
+        solgun = !d.secili || d.secili.has(b) ? 1 : SOLUK;
         sahip = b;
         const sh = cismi(s2, b).shape;
         if (sh?.length) sh.forEach((q, i) => {
@@ -4836,23 +5011,23 @@ three/build/three.module.js:
         vurgu = false;
       }
       sahip = null;
-      for (const c of s2.connections) {
-        const v = r2.scope[c.id + ".T"], rk = v !== void 0 && !c.spring && s2.connections.length > 1 && !d.iso ? Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi : void 0;
-        solgun = d.iso ? c.a && c.b && c.b !== "ground" && icinde(c.a) && icinde(c.b) ? 1 : IZ : 1;
+      if (!d.iso) for (const c of s2.connections) {
+        const v = r2.scope[c.id + ".T"], rk = v !== void 0 && !c.spring && s2.connections.length > 1 ? Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi : void 0;
+        solgun = 1;
         vurgu = d.yeni?.k === "c:" + c.id;
         baglanti(c, rk);
         vurgu = false;
       }
-      solgun = d.iso ? IZ : 1;
-      for (const q of s2.scenery ?? []) sekil(world, q, "concrete");
       solgun = 1;
+      if (!d.iso) for (const q of s2.scenery ?? []) sekil(world, q, "concrete");
       if (s2.taslak) for (const p of Object.values(r2.P)) top_(world, pos(p), 0.06, OK.notr);
       const on2 = V(0, 0, s2.dim === 2 ? 0.3 : 0);
       for (const o of d.oklar ?? []) {
-        const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(o.p).add(on2), e = ok(p, f, L, OK[o.tur], o.uc);
+        const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(d.iso ? duz2(o.p) : o.p).add(on2), e = ok(p, f, L, OK[o.tur], o.uc);
         const n = f.clone().normalize(), out = o.uc ? n.clone().negate() : n;
         const h2 = o.uc ? e : e.clone().addScaledVector(n, 0.2);
-        const et = tag(o.tut ? h2.clone().addScaledVector(out, 0.15) : e, o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key, out);
+        const yatik = Math.abs(n.x) >= Math.abs(n.y);
+        const et = o.yan ? tag(p.clone().addScaledVector(out, L * 0.85), o.ad, "kuv", 3, yatik ? 0 : 44, yatik ? -17 : 0, OK[o.tur], o.key) : tag(o.tut ? h2.clone().addScaledVector(out, 0.15) : e, o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key, out);
         if (o.tut) yazilir(et, "yuk", o.key);
         if (o.tut) {
           top_(world, h2, 0.15, OK.yuk, true);
@@ -4890,7 +5065,7 @@ three/build/three.module.js:
       for (const c of s2.connections) for (const p of [c.at, c.from, c.to]) if (typeof p === "string") kul.add(p);
       for (const l of s2.loads ?? []) if (typeof l.at === "string") kul.add(l.at);
       const tem = d.iso && [...d.iso].flatMap(temaslar);
-      for (const n of s2.labels ?? [...kul].filter((n2) => /^\p{Lu}'?$/u.test(n2))) if (r2.P[n] && (!d.iso || tem.some((p) => len(sub(p, r2.P[n])) < 1e-9))) tag(pos(r2.P[n]).add(V(0, 0, 0.2)), n, "nok", 2, -16, 18);
+      for (const n of s2.labels ?? [...kul].filter((n2) => /^\p{Lu}'?$/u.test(n2))) if (r2.P[n] && (!d.iso || tem.some((p) => len(sub(p, r2.P[n])) < 1e-9))) tag(pos(r2.P[n]).add(V(0, 0, 0.2)), n, "nok", 2, ...d.iso && s2.dim === 2 ? bosYon(r2.P[n], d) : [-16, 18]);
       if (!d.iso) {
         for (const [i, o] of (s2.dims ?? []).entries()) {
           const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > 0.7 ? V(0.12, 0, 0) : V(0, 0.12, 0);
@@ -4904,6 +5079,10 @@ three/build/three.module.js:
       for (const [i, o] of (s2.angles ?? []).entries()) {
         const at = pt(o.at);
         if (d.iso && !tem.some((p) => len(sub(p, at)) < 1e-9)) continue;
+        if (d.iso) {
+          const kol = (x) => typeof x === "string" ? sub(r2.P[x], at) : pt(x), Y = yonler(at, d).filter((v) => v.filter((x) => Math.abs(x) > 1e-6 * len(v)).length > 1);
+          if (![o.from, o.to].some((x) => Y.some((v) => len(cross(v, kol(x))) < 1e-6 * len(v) * len(kol(x))))) continue;
+        }
         const yon = (x) => typeof x === "string" ? sub(r2.P[x], at) : pt(x), a = m3(yon(o.from)).normalize(), b = m3(yon(o.to)).normalize(), t = a.angleTo(b);
         if (t < 0.02) continue;
         const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, 0.16)), P = (i2) => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i2)).multiplyScalar(0.75).add(kk);
@@ -4936,13 +5115,17 @@ three/build/three.module.js:
     function ortala(on2 = on_) {
       if (!S) return;
       on_ = on2;
-      cam.position.set(...on2 ? [0, 0, 40] : S.dim === 3 ? [13, 15, 34] : [7, 5.5, 38]);
+      const duz3 = karsidan();
+      orbit.enableRotate = !duz3;
+      cam.position.set(...on2 || duz3 ? [0, 0, 40] : S.dim === 3 ? [13, 15, 34] : [7, 5.5, 38]);
       cam.zoom = 1;
       orbit.target.set(0, 0, 0);
       orbit.update();
       boyutla();
     }
+    const karsidan = () => !!olay2.serbest && S?.dim === 2;
     function esle(p) {
+      if (karsidan()) return;
       cam.position.copy(p);
       cam.lookAt(0, 0, 0);
       esleniyor = true;
@@ -4953,11 +5136,12 @@ three/build/three.module.js:
     let esleniyor = false;
     orbit.addEventListener("change", () => {
       render();
-      if (!esleniyor) olay2.dondu?.(cam.position);
+      if (!esleniyor && !karsidan()) olay2.dondu?.(cam.position);
     });
     function render() {
       if (!S) return;
       ren.render(scene, cam);
+      if (olay2.serbest) S.dim === 3 ? eksenCiz() : host.querySelector(".eksen")?.remove();
       const w = host.clientWidth, h2 = host.clientHeight, put = [], yer2 = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
       for (const l of [...labels].sort((a, b) => b.on - a.on)) {
         const q = l.p.clone().project(cam);
@@ -5670,7 +5854,7 @@ three/build/three.module.js:
     const out = [], mom = [], yay = [];
     for (const e of etkiler(r, bodies)) {
       if (sistem && !e.known && !["force", "moment"].includes(e.con.type)) continue;
-      const par = cismi(s, e.t.body).type === "particle", ad2 = e.known ? yukEtiketi(e.load) : etiket(e.u), key = e.known ? e.key : e.con.id;
+      const par = cismi(s, e.t.body).type === "particle" && (sistem || tekNokta(r, e.t.body)), ad2 = e.known ? yukEtiketi(e.load) : etiket(e.u), key = e.known ? e.key : e.con.id;
       const i = e.known ? (cs.loads ?? []).indexOf(e.load) : -1;
       if (e.spread) {
         yay.push({ ...e.spread, ad: `${ad2} ${sayi(len(e.t.F))} ${kuvvet()}`, key, olcek: olcekW, tut: true });
@@ -5687,7 +5871,20 @@ three/build/three.module.js:
       const yon = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : sonYon[key] ?? [0, -1, 0];
       const uc = e.known ? !(e.load.hang || par) : hat(e.con) ? v < 0 : !(par && !sistem);
       const ayni = e.known && (e.load.hang || par) ? false : uc;
-      out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad2} ${sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === "force" ? "yuk" : hat(e.con) ? v < 0 ? "basi" : "cekme" : "tepki", tut: e.known, kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null });
+      out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad2} ${sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === "force" ? "yuk" : hat(e.con) ? v < 0 ? "basi" : "cekme" : "tepki", tut: e.known, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null });
+    }
+    if (!sistem) {
+      const hat_ = [bodies].flat().flatMap((b) => iskelet(cs, r, b).cizgi), dis = (o) => mul(o.F, o.uc ? -1 : 1), dolu = out.filter((o) => !o.mafsal);
+      for (const o of out.filter((q) => q.mafsal)) {
+        const puan = (uc) => {
+          const d = dis({ ...o, uc });
+          return (binerMi(hat_, o.p, d) ? 1 : 0) + (dolu.some((q) => len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), d) > 0.95 * len(q.F) * len(d)) ? 2 : 0);
+        };
+        if (puan(!o.uc) < puan(o.uc)) o.uc = !o.uc;
+        o.yan = binerMi(hat_, o.p, dis(o));
+        dolu.push(o);
+      }
+      for (const o of out) if (o.tut && dolu.some((q) => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > 0.95 * len(q.F) * len(o.F))) o.uc = !o.uc;
     }
     return { oklar: out, momentler: mom, yayili: yay };
   }
@@ -6068,7 +6265,7 @@ three/build/three.module.js:
     }
   };
   sis = gorunumKur($("sis"), { ...olay, dondu: (p) => sc?.esle(p) });
-  sc = sis && gorunumKur($("sc"), { ...olay, dondu: (p) => sis?.esle(p) });
+  sc = sis && gorunumKur($("sc"), { ...olay, serbest: true, dondu: (p) => sis?.esle(p) });
   if (!sis) {
     $("sis").textContent = "Tarayıcın 3B çizimi desteklemiyor.";
   }

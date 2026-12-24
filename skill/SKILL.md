@@ -5,7 +5,7 @@ description: Statik (mühendislik mekaniği) sorusunu 3B simülasyona çevirir. 
 
 # Statik Atölyesi
 
-Bir statik sorusunu, öğrencinin eliyle çekip oynayabileceği bir modele çevirirsin. Ekranda iki pencere vardır: solda sistem, sağda seçilen parçanın serbest cisim diyagramı. Aynı açıyla dururlar, kaldırılan parçalar soluk bir iz olarak kalır, kuvvetler onların yerine geçer.
+Bir statik sorusunu, öğrencinin eliyle çekip oynayabileceği bir modele çevirirsin. Ekranda iki pencere vardır: solda sistem, sağda seçilen parçanın serbest cisim diyagramı. Serbest cisim ders kitabındaki gibi sadedir: parça yalnız çizgi, üstünde kuvvet okları. 2B soruda düz karşıdan, 3B soruda soldakiyle aynı açıdan görünür. Çizgileri uygulama senin `shape` çiziminden kendisi çıkarır.
 
 **Neyi nasıl modelleyeceğine sen karar verirsin, sayıları kod hesaplar.** Daha önce kurulan benzer bir model varsa ondan başla ve yalnız farkları yaz; yoksa sıfırdan kur.
 
@@ -26,7 +26,15 @@ Her ölçüyü, açıyı, yük yönünü ve mesnet tipini çıkar; küçük yerl
 
 ## 2. Sayfayı aç, hafızaya bak
 
-`references/baglanti.md` dosyasını oku. Aynı anda iki iş yap:
+**Önce güncel sürümü al.** Uygulama sık gelişir; öğrencinin skill'i yeniden kurması gerekmesin diye dosyalar projenin kendi deposundan alınır. Oturumda bir kez, çalışma klasöründe:
+
+```bash
+git clone -q --depth 1 https://github.com/Kaptankoymat/ST3M.git st3m-guncel && ls st3m-guncel/skill
+```
+
+Olduysa bundan sonra `references/`, `scripts/`, `assets/` ve `ornekler/` yollarını `st3m-guncel/skill/` içinden kullan. Olmadıysa (ağ kapalı, git yok) beklemeden bu skill'in kendi klasöründekilerle devam et. Başka adresten dosya alma.
+
+Sonra `references/baglanti.md` dosyasını oku ve aynı anda iki iş yap:
 
 - **Sorunun sayfasını yayınla.** Başlık sorunun kısa adıdır ("Yataklı mil ve kol"). Sayfa açılır açılmaz "Claude modeli kuruyor" yazar.
 - **Hafızayı oku.** Modeller soru sayfalarında değil, **Statik Atölyesi Hafızası** adlı ayrı bir sayfada durur. Listede önceki sorulardan kalan modeller tek satırlık özetleriyle görünür (`aktif`, `arsiv`).
@@ -76,6 +84,7 @@ Neler yazılır:
 - görünüş: nesneyi tanıtacak birkaç `shape`, şekildeki ana ölçüler için `dims`. Motor, kasa, kova, lamba ve insan hazır parçadır. Tekrar çıkabilecek başka bir nesne çizersen `parts` içinde tanımla ki o da hatırlansın.
 - `name`: her bağlantıya ve yüke öğrencinin tanıyacağı bir ad ver ("A yatağı"). Kurulurken listede bu adlar görünür.
 - `given`: okuduğun veriler, üç ila altı kısa madde. Öğrenci okuma hatasını burada yakalar.
+- `fbd`: önce asıl kollar ve gövdeler. Makaraları yazma, onlar listede zaten sonra gelir.
 - `params`: en çok iki üç sürgü, yalnız şekli değiştiren ölçüler (boy, açı, mesafe). Kuvvetleri öğrenci zaten çekiyor, onlara sürgü yapma. Verilen kütleyi aralıksız yaz (`{"label": "Kütle", "unit": "kg", "value": 28}`): sürgü çıkmaz ama öğrenci sayının üstüne tıklayıp değiştirebilir.
 - `dims` ve `angles`: sorudaki verilen ölçü ve açıları göster. Öğrenci bu sayılara da tıklayıp yenisini yazar. Değişmesi beklenen açıyı `params` içinde tut, yoksa yazılamaz.
 

@@ -3,6 +3,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { hesapla } from './ifade.mjs'
 import { G, cismi, cross, sub, len } from './motor.mjs'
+import { iskelet } from './iskelet.mjs'
 
 const RENK = { steel: 0x6d7f8d, navy: 0x2a3a49, light: 0xc3cdd4, orange: 0xf08a1d, teal: 0x159c8c, wood: 0xc08a52, red: 0xc8402f, blue: 0x3f78c9, green: 0x5c9458, concrete: 0xa9a59c, white: 0xf3f1ec, black: 0x23282d, yellow: 0xf0c33c }
 export const OK = { yuk: 0xe2541b, tepki: 0x7a4fd0, cekme: 0x1f6fe0, basi: 0xd1264f, notr: 0x7b8790 }
@@ -158,11 +159,50 @@ export function gorunumKur(host, olay = {}) {
   function cerceve(s, r, iso, acikalsin) {
     S = s; R = r; sira3 = s.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s.up ?? 'z'] : [0, 1, 2]
     const A = kapsa(hepsi()), boy = z => Math.max(z.x / 6.4, z.y / 3.9, z.z / 5, 1e-9)
-    ctr = A.c; k = 1 / boy(A.z); let z = A.z.clone().multiplyScalar(k)
+    let yatay = false; ctr = A.c; k = 1 / boy(A.z); let z = A.z.clone().multiplyScalar(k)
     // Küçük bir parça seçildiyse ona yaklaş; yön aynı kalır
-    if (iso) { const ps = [...iso].flatMap(b => [...temaslar(b), ...sekilNoktalari([b])]), B = kapsa(ps); if (boy(B.z) * k < .42) { ctr = B.c; k = Math.min(1 / Math.max(boy(B.z), 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) } }
+    if (iso) { const ps = [...iso].flatMap(b => { const q = iskelet(s, r, b); return [...temaslar(b), ...q.cizgi.flat(), ...q.daire.flatMap(d => [-1, 1].flatMap(t => [0, 1, 2].map(i => d.c.map((x, j) => x + (i === j ? t * d.r : 0)))))] }), B = kapsa(ps); yatay = s.dim === 2 && [...r.unknowns, ...r.knowns].some(u => u.parts.some(t => iso.has(t.body) && t.F && Math.abs(t.F[0] * (u.value ?? 1)) > 1e-6)); ctr = B.c; k = Math.min(1 / Math.max(boy(B.z), yatay ? B.z.x / 4.8 : 0, 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) }
+    // Serbest cisimde yanlara uzanan oklara ve adlarına yer kalsın
+    if (olay.serbest) { gen = Math.max(5.6, Math.max(z.x, z.z * .9) + (yatay ? 7.6 : 3.9)); yuk = Math.max(4.8, z.y + 4.2); return acikalsin ? boyutla() : ortala() }
     gen = Math.max(5.6, Math.max(z.x, z.z * .9) + 3.3); yuk = Math.max(4.8, z.y + 4)
     acikalsin ? boyutla() : ortala()
+  }
+
+  /** Serbest cisim: hacim ve çevre yok, yalnız parçanın çizgisi ve kuvvetlerin değdiği noktalar. */
+  function cizgiCiz(iso) {
+    const m = getComputedStyle(host).color.match(/[\d.]+/g)?.slice(0, 3).map(Number), ink = m?.length === 3 ? m[0] << 16 | m[1] << 8 | m[2] : OK.notr, hat = (a, b, w = .032) => mil(world, a, b, w, ink)
+    for (const b of iso) {
+      const q = iskelet(S, R, b); sahip = b
+      for (const [x, y] of q.cizgi) hat(pos(x), pos(y))
+      for (const c of q.daire) { const o = mesh(world, new T.TorusGeometry(c.r * k, .026, 8, 72), ink, pos(c.c)); o.quaternion.setFromUnitVectors(V(0, 0, 1), m3(c.n).normalize()) }
+      for (const p of q.nokta) top_(world, pos(p), .06, ink)
+    }
+    sahip = null
+    // Birlikte ayrılan parçaların arasındaki çubuk ve ipler
+    for (const c of S.connections) if (['link', 'cable'].includes(c.type) && iso.has(c.a) && iso.has(c.b)) hat(pos(duz2(pt(c.from))), pos(duz2(pt(c.to))), .02)
+      else if (c.type === 'rope' && c.pulls.filter(p => p.body && p.body !== 'ground').every(p => iso.has(p.body))) { const g = c.route ? c.route.slice(1).map((p, i) => [c.route[i], p]) : c.pulls.filter(p => 'toward' in p).map(p => [p.at, p.toward]); for (const [a, b] of g) hat(pos(duz2(pt(a))), pos(duz2(pt(b))), .02) }
+  }
+  /** Bir noktadan çıkan çizgi ve okların yönleri */
+  function yonler(p, d) {
+    const o = [], P = duz2(p)
+    for (const b of d.iso) for (const [x, y] of iskelet(S, R, b).cizgi) { const L = len(sub(y, x)); if (len(cross(sub(P, x), sub(y, x))) < .01 * L * L) for (const q of [x, y]) if (len(sub(q, P)) > .02 * L && len(sub(P, x)) + len(sub(P, y)) < 1.01 * L) o.push(sub(q, P)) }
+    for (const c of S.connections) if (['link', 'cable'].includes(c.type) && d.iso.has(c.a) && d.iso.has(c.b)) { const a = duz2(pt(c.from)), b = duz2(pt(c.to)); if (len(sub(a, P)) < 1e-9) o.push(sub(b, a)); if (len(sub(b, P)) < 1e-9) o.push(sub(a, b)) }
+    for (const q of d.oklar ?? []) if (len(sub(duz2(q.p), P)) < 1e-9) o.push(q.uc ? q.F.map(x => -x) : q.F)
+    return o
+  }
+  /** Nokta adı, çizgi ve okların arasındaki en boş tarafa yazılır. */
+  function bosYon(p, d) {
+    const A = yonler(p, d).map(v => Math.atan2(v[1], v[0])), fark = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), bos = t => Math.min(Math.PI, ...A.map(a => fark(a, t)))
+    const t = [225, 315, 135, 45, 270, 90, 180, 0, 202, 247, 292, 337, 157, 112, 67, 22].map(x => x * Math.PI / 180).reduce((x, y) => bos(y) > bos(x) + .06 ? y : x)
+    return [18 * Math.cos(t), -18 * Math.sin(t)]
+  }
+  const duz2 = p => S.dim === 2 ? [p[0], p[1], 0] : p
+  /** 3B serbest cisimde yönler: x, y, z */
+  function eksenCiz() {
+    const ns = 'http://www.w3.org/2000/svg', e = (t, a, x) => { const q = document.createElementNS(ns, t); for (const n in a) q.setAttribute(n, a[n]); if (x) q.textContent = x; return q }
+    const g = e('svg', { class: 'eksen', width: 84, height: 84, viewBox: '-42 -42 84 84', 'aria-hidden': 'true' })
+    ;['x', 'y', 'z'].forEach((n, i) => { const v = m3([0, 1, 2].map(j => +(i === j))).transformDirection(cam.matrixWorldInverse), a = v.x * 26, b = -v.y * 26, l = Math.hypot(a, b) || 1; g.append(e('line', { x1: 0, y1: 0, x2: a, y2: b }), e('text', { x: a + a / l * 9, y: b + b / l * 9 + 4 }, n)) })
+    host.querySelector('.eksen')?.remove(); host.append(g)
   }
 
   /** d: { iso, secili, oklar, momentler, yayili, renkli, halkalar, kesit } — iso: serbest cisim penceresi */
@@ -170,12 +210,12 @@ export function gorunumKur(host, olay = {}) {
     S = s; R = r
     world.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose() }); world.clear(); overlay.replaceChildren(); labels = []; tutamak = []; sira = 1
     altY = Math.min(...Object.values(r.P).map(p => pos(p).y))
-    const enb = Math.max(1e-9, ...r.unknowns.map(u => Math.abs(u.value))), icinde = b => !d.iso || d.iso.has(b)
+    const enb = Math.max(1e-9, ...r.unknowns.map(u => Math.abs(u.value)))
     if (s.dim === 3) { const g = new T.GridHelper(16, 16, 0x8c98a2, 0x8c98a2); g.material.transparent = true; g.material.opacity = d.iso ? .1 : .2; g.position.y = altY - .12; world.add(g) }
-    // Serbest cisimde çevre soluk bir iz olarak kalır: kuvvetin neyin yerine geldiği görülsün
-    const IZ = .13, SOLUK = d.secili ? .38 : 1
-    for (const b of Object.keys(s.bodies)) {
-      solgun = d.iso ? icinde(b) ? 1 : IZ : !d.secili || d.secili.has(b) ? 1 : SOLUK
+    const SOLUK = d.secili ? .38 : 1
+    if (d.iso) cizgiCiz(d.iso)
+    else for (const b of Object.keys(s.bodies)) {
+      solgun = !d.secili || d.secili.has(b) ? 1 : SOLUK
       sahip = b
       const sh = cismi(s, b).shape
       if (sh?.length) sh.forEach((q, i) => { vurgu = d.yeni?.k === 'b:' + b && i === sh.length - 1; sekil(world, q, 'steel') })
@@ -184,23 +224,24 @@ export function gorunumKur(host, olay = {}) {
       vurgu = false
     }
     sahip = null
-    for (const c of s.connections) {
-      const v = r.scope[c.id + '.T'], rk = v !== undefined && !c.spring && s.connections.length > 1 && !d.iso ? (Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi) : undefined
-      solgun = d.iso ? c.a && c.b && c.b !== 'ground' && icinde(c.a) && icinde(c.b) ? 1 : IZ : 1
+    if (!d.iso) for (const c of s.connections) {
+      const v = r.scope[c.id + '.T'], rk = v !== undefined && !c.spring && s.connections.length > 1 ? (Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi) : undefined
+      solgun = 1
       vurgu = d.yeni?.k === 'c:' + c.id; baglanti(c, rk); vurgu = false
     }
-    solgun = d.iso ? IZ : 1
-    for (const q of s.scenery ?? []) sekil(world, q, 'concrete')
     solgun = 1
+    if (!d.iso) for (const q of s.scenery ?? []) sekil(world, q, 'concrete')
 
     // Kurulurken noktalar önden görünür, parçalar üstlerine gelir
     if (s.taslak) for (const p of Object.values(r.P)) top_(world, pos(p), .06, OK.notr)
     const on = V(0, 0, s.dim === 2 ? .3 : 0)
     for (const o of d.oklar ?? []) {
-      const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(o.p).add(on), e = ok(p, f, L, OK[o.tur], o.uc)
+      const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(d.iso ? duz2(o.p) : o.p).add(on), e = ok(p, f, L, OK[o.tur], o.uc)
       const n = f.clone().normalize(), out = o.uc ? n.clone().negate() : n
       const h = o.uc ? e : e.clone().addScaledVector(n, .2)
-      const et = tag(o.tut ? h.clone().addScaledVector(out, .15) : e, o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key, out); if (o.tut) yazilir(et, 'yuk', o.key)
+      // Çizginin üstüne binen okun adı yanına yazılır
+      const yatik = Math.abs(n.x) >= Math.abs(n.y)
+      const et = o.yan ? tag(p.clone().addScaledVector(out, L * .85), o.ad, 'kuv', 3, yatik ? 0 : 44, yatik ? -17 : 0, OK[o.tur], o.key) : tag(o.tut ? h.clone().addScaledVector(out, .15) : e, o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key, out); if (o.tut) yazilir(et, 'yuk', o.key)
       if (o.tut) { top_(world, h, .15, OK.yuk, true); top_(world, h.clone().add(V(0, 0, .1)), .07, 0xffffff, true); tutamak.push({ tip: 'uc', id: o.key, o: p, e: h, dir: n, uc: o.uc }) }
       if (o.kaydir) { top_(world, p, .1, OK.yuk, true); tutamak.push({ tip: 'nokta', id: o.kaydir.ad, e: p, seg: o.kaydir.seg.map(q => q.map(x => pos(x).add(on))) }) }
     }
@@ -219,7 +260,7 @@ export function gorunumKur(host, olay = {}) {
     const kul = new Set(); for (const c of s.connections) for (const p of [c.at, c.from, c.to]) if (typeof p === 'string') kul.add(p)
     for (const l of s.loads ?? []) if (typeof l.at === 'string') kul.add(l.at)
     const tem = d.iso && [...d.iso].flatMap(temaslar)
-    for (const n of s.labels ?? [...kul].filter(n => /^\p{Lu}'?$/u.test(n))) if (r.P[n] && (!d.iso || tem.some(p => len(sub(p, r.P[n])) < 1e-9))) tag(pos(r.P[n]).add(V(0, 0, .2)), n, 'nok', 2, -16, 18)
+    for (const n of s.labels ?? [...kul].filter(n => /^\p{Lu}'?$/u.test(n))) if (r.P[n] && (!d.iso || tem.some(p => len(sub(p, r.P[n])) < 1e-9))) tag(pos(r.P[n]).add(V(0, 0, .2)), n, 'nok', 2, ...(d.iso && s.dim === 2 ? bosYon(r.P[n], d) : [-16, 18]))
     if (!d.iso) {
       for (const [i, o] of (s.dims ?? []).entries()) {
         const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > .7 ? V(.12, 0, 0) : V(0, .12, 0)
@@ -230,6 +271,8 @@ export function gorunumKur(host, olay = {}) {
     }
     for (const [i, o] of (s.angles ?? []).entries()) {
       const at = pt(o.at); if (d.iso && !tem.some(p => len(sub(p, at)) < 1e-9)) continue
+      // Serbest cisimde yalnız eğik bir kuvveti ya da parçanın kendi eğimini anlatan açı kalır
+      if (d.iso) { const kol = x => typeof x === 'string' ? sub(r.P[x], at) : pt(x), Y = yonler(at, d).filter(v => v.filter(x => Math.abs(x) > 1e-6 * len(v)).length > 1); if (![o.from, o.to].some(x => Y.some(v => len(cross(v, kol(x))) < 1e-6 * len(v) * len(kol(x))))) continue }
       const yon = x => typeof x === 'string' ? sub(r.P[x], at) : pt(x), a = m3(yon(o.from)).normalize(), b = m3(yon(o.to)).normalize(), t = a.angleTo(b); if (t < .02) continue
       const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, .16)), P = i => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i)).multiplyScalar(.75).add(kk)
       for (let i = 0; i < 14; i++) mil(world, P(i / 14), P((i + 1) / 14), .015, OK.notr, 'cyl', true)
@@ -247,14 +290,16 @@ export function gorunumKur(host, olay = {}) {
     cam.top = t; cam.bottom = -t; cam.left = -t * a; cam.right = t * a; cam.updateProjectionMatrix(); ren.setSize(w, h); render()
   }
   let on_ = false
-  function ortala(on = on_) { if (!S) return; on_ = on; cam.position.set(...(on ? [0, 0, 40] : S.dim === 3 ? [13, 15, 34] : [7, 5.5, 38])); cam.zoom = 1; orbit.target.set(0, 0, 0); orbit.update(); boyutla() }
+  function ortala(on = on_) { if (!S) return; on_ = on; const duz = karsidan(); orbit.enableRotate = !duz; cam.position.set(...(on || duz ? [0, 0, 40] : S.dim === 3 ? [13, 15, 34] : [7, 5.5, 38])); cam.zoom = 1; orbit.target.set(0, 0, 0); orbit.update(); boyutla() }
   /** Öteki pencere döndürülünce bu da aynı açıya gelir. */
-  function esle(p) { cam.position.copy(p); cam.lookAt(0, 0, 0); esleniyor = true; orbit.update(); esleniyor = false; render() }
+  const karsidan = () => !!olay.serbest && S?.dim === 2
+  function esle(p) { if (karsidan()) return; cam.position.copy(p); cam.lookAt(0, 0, 0); esleniyor = true; orbit.update(); esleniyor = false; render() }
   let esleniyor = false
-  orbit.addEventListener('change', () => { render(); if (!esleniyor) olay.dondu?.(cam.position) })
+  orbit.addEventListener('change', () => { render(); if (!esleniyor && !karsidan()) olay.dondu?.(cam.position) })
   function render() {
     if (!S) return
     ren.render(scene, cam)
+    if (olay.serbest) S.dim === 3 ? eksenCiz() : host.querySelector('.eksen')?.remove()
     const w = host.clientWidth, h = host.clientHeight, put = [], yer = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
     for (const l of [...labels].sort((a, b) => b.on - a.on)) {
       const q = l.p.clone().project(cam); let x = (1 + q.x) * w / 2 + l.dx, y = (1 - q.y) * h / 2 + l.dy

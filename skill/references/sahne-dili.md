@@ -112,6 +112,7 @@ Kendi parçanı da tanımlayabilirsin: `"parts": {"varil": [{"cyl": [[0, 0], [0,
 `c` renk: `steel navy light orange teal wood red blue green concrete white black yellow` ya da `"#rrggbb"`. `shape` yazılmazsa cisim noktalarını birleştiren çubuklarla çizilir. Mesnetler, kablolar, `link` çubukları ve kuvvet okları kendiliğinden çizilir; onları `shape` olarak tekrar çizme. Mesnedin küçük tabanı çizilir ama arkasındaki duvar ya da zemin çizilmez; istersen ekle: `"scenery": [{"box": [-0.25, 1.5], "size": [0.2, 4, 0.8]}]`.
 
 - 2B sahnede de `shape` koordinatına üçüncü bir sayı yazabilirsin: `[1, 2, 0.15]` parçayı öne alır. Birbirine bağlanmadan geçen çubukları böyle ayır.
+- Serbest cisim penceresi `shape` çizimini göstermez; `bar`, `cyl` ve `tube` eksenlerinden kuvvetlerin değdiği noktaları birleştiren çizgileri çıkarır. Makara (`disk`) daire, kutu ve levha dış hat olur. Çıkan çizgi parçayı anlatmıyorsa cisme elle yaz: `"line": [["A", "B", "C"]]`.
 - `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Uzunluğu kod yazar; `offset` ekran ölçeğindedir, 0,5 ile 1,5 arası iyi durur; `[0, -1]` ölçüyü nesnenin altına, `[1, 0]` sağına koyar. 3B'de sahne eksenlerinde üç bileşen yaz: `[0, 0, -0.8]`.
 - Öğrenci yüklerin, `dims` ölçülerinin ve `params` içindeki bir açıya bağlı `angles` değerlerinin üstüne tıklayıp yeni sayı yazabilir. Ölçü bir parametreye bağlıysa parametre değişir, değilse ölçünün bir ucundaki noktalar kayar. `solve` ile bulunan uzunluk yazılamaz.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` ve `to`: yön ya da nokta.

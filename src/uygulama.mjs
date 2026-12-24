@@ -6,6 +6,7 @@ import { eskidenCevir } from './eski.mjs'
 import { parcalariAc, topla } from './hafiza.mjs'
 import { taslak, buKadar, enBuyuk } from './taslak.mjs'
 import * as D from './deger.mjs'
+import { iskelet, binerMi, tekNokta } from './iskelet.mjs'
 import ORNEK from './ornekler.mjs'
 
 const $ = id => document.getElementById(id)
@@ -143,7 +144,7 @@ function oklar(bodies, sistem) {
   const out = [], mom = [], yay = []
   for (const e of etkiler(r, bodies)) {
     if (sistem && !e.known && !['force', 'moment'].includes(e.con.type)) continue
-    const par = cismi(s, e.t.body).type === 'particle', ad = e.known ? O.yukEtiketi(e.load) : O.etiket(e.u), key = e.known ? e.key : e.con.id
+    const par = cismi(s, e.t.body).type === 'particle' && (sistem || tekNokta(r, e.t.body)), ad = e.known ? O.yukEtiketi(e.load) : O.etiket(e.u), key = e.known ? e.key : e.con.id
     const i = e.known ? (cs.loads ?? []).indexOf(e.load) : -1
     if (e.spread) { yay.push({ ...e.spread, ad: `${ad} ${O.sayi(len(e.t.F))} ${kuvvet()}`, key, olcek: olcekW, tut: true }); continue }
     if (e.t.M && !e.t.F) {
@@ -155,7 +156,18 @@ function oklar(bodies, sistem) {
     const yon = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : sonYon[key] ?? [0, -1, 0]
     const uc = e.known ? !(e.load.hang || par) : hat(e.con) ? v < 0 : !(par && !sistem)
     const ayni = e.known && (e.load.hang || par) ? false : uc
-    out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad} ${O.sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === 'force' ? 'yuk' : hat(e.con) ? (v < 0 ? 'basi' : 'cekme') : 'tepki', tut: e.known, kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null })
+    out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad} ${O.sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === 'force' ? 'yuk' : hat(e.con) ? (v < 0 ? 'basi' : 'cekme') : 'tepki', tut: e.known, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null })
+  }
+  // Serbest cisimde mafsal kuvvetinin oku, sığıyorsa parçanın çizgisinin dışında durur
+  if (!sistem) {
+    const hat_ = [bodies].flat().flatMap(b => iskelet(cs, r, b).cizgi), dis = o => mul(o.F, o.uc ? -1 : 1), dolu = out.filter(o => !o.mafsal)
+    for (const o of out.filter(q => q.mafsal)) {
+      const puan = uc => { const d = dis({ ...o, uc }); return (binerMi(hat_, o.p, d) ? 1 : 0) + (dolu.some(q => len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), d) > .95 * len(q.F) * len(d)) ? 2 : 0) }
+      if (puan(!o.uc) < puan(o.uc)) o.uc = !o.uc
+      o.yan = binerMi(hat_, o.p, dis(o)); dolu.push(o)
+    }
+    // Aynı noktaya aynı yandan gelen yük, okun ucundan değil kuyruğundan tutunur
+    for (const o of out) if (o.tut && dolu.some(q => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > .95 * len(q.F) * len(o.F))) o.uc = !o.uc
   }
   return { oklar: out, momentler: mom, yayili: yay }
 }
@@ -361,7 +373,7 @@ $('dosya').onchange = async e => { const f = e.target.files[0]; if (f) $('json')
 $('kopyala').onclick = async () => { const q = structuredClone(s); delete q.image; const t = JSON.stringify(q); try { await navigator.clipboard.writeText(t); $('hata').textContent = 'Açık sahne kopyalandı.' } catch { $('json').value = t; $('json').select() } }
 
 sis = gorunumKur($('sis'), { ...olay, dondu: p => sc?.esle(p) })
-sc = sis && gorunumKur($('sc'), { ...olay, dondu: p => sis?.esle(p) })
+sc = sis && gorunumKur($('sc'), { ...olay, serbest: true, dondu: p => sis?.esle(p) })
 if (!sis) { $('sis').textContent = 'Tarayıcın 3B çizimi desteklemiyor.' }
 try { $('ipucu').hidden = !!localStorage.getItem('statik:cekti') } catch { /* yok */ }
 if (!tek) try { for (const q of JSON.parse(localStorage.getItem('statik:sahneler') ?? '[]')) try { const v = hazirla(q); kitap.set(v.id, v) } catch { /* eski kayıt */ } } catch { /* kayıt yok */ }

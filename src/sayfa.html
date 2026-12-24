@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Statik Atölyesi</title>
-<meta name="claude:search" content="Statik sorularının 3B simülasyonu. Solda sistem, sağda aynı açıyla serbest cisim diyagramı durur; kullanıcı kuvvetleri tutup çeker, mesnet tepkileri ve çubuk kuvvetleri canlı değişir. Statics simulator, interactive free-body diagram.">
+<meta name="claude:search" content="Statik sorularının 3B simülasyonu. Solda sistem, sağda sade çizgilerle serbest cisim diyagramı durur; kullanıcı kuvvetleri tutup çeker, mesnet tepkileri ve çubuk kuvvetleri canlı değişir. Statics simulator, interactive free-body diagram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
@@ -27,6 +27,7 @@ section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#sag{bor
 .tek{grid-template-rows:minmax(0,1fr)}.tek header{display:none}
 .duz{cursor:text}.et.duz{pointer-events:auto;text-decoration:underline dotted;text-underline-offset:3px}.et.duz:hover{background:var(--fill)}button.duz,button.deger{min-height:0;border:0;padding:0 2px;background:none;border-radius:4px;text-decoration:underline dotted;text-underline-offset:3px;cursor:text}button.duz:hover{background:var(--fill)}
 #degistir{position:fixed;z-index:9;display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--soft);box-shadow:0 6px 24px #0004;max-width:min(280px,92vw)}#degistir label{font-size:14px;color:var(--soft)}#degistir div{display:flex;align-items:center;gap:8px}#yeni{width:130px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:600;font-variant-numeric:tabular-nums}#olmadi{font-size:14px;color:var(--bad)}#olmadi:empty{display:none}
+.eksen{position:absolute;left:8px;bottom:6px;pointer-events:none}.eksen line{stroke:var(--soft);stroke-width:1.6}.eksen text{font-size:13px;font-weight:600;fill:var(--soft);text-anchor:middle}
 .etiketler{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .et{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1.25;padding:2px 6px;border-radius:5px;background:light-dark(#ffffffd9,#141517d9)}.et.kuv{font-weight:600;font-size:15px;pointer-events:auto;color:light-dark(color-mix(in oklab,var(--r),#000 22%),color-mix(in oklab,var(--r),#fff 45%))}.et.nok{font-weight:600;background:none;padding:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg)}.et.olc{font-size:13px;color:var(--soft)}
 .et.halka{width:24px;height:24px;padding:0;border-radius:50%;background:none;border:2.5px solid var(--r);pointer-events:auto}
