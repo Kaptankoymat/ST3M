@@ -72,7 +72,7 @@ export function varsayilan(s) {
 }
 
 /** Denklem takımını kurar. Her terim, cisme etkiyen kuvvet ve momenttir. */
-function kur(s, vals) {
+export function kur(s, vals) {
   const sc = { g: G, ...vals }
   const num = x => hesapla(x, sc)
   const vec = a => [num(a[0] ?? 0), num(a[1] ?? 0), num(a[2] ?? 0)]
@@ -169,7 +169,7 @@ function cozSabit(s, vals) {
   return { ...sys, rank, denklem: rows.length, dengede: artik <= olcek * 1e-7, artik, vals }
 }
 
-function kapsam(s, r) {
+export function kapsam(s, r) {
   const sc = { ...r.sc }
   for (const [k, p] of Object.entries(r.P)) AX.forEach((a, i) => { sc[k + '.' + a] = p[i] })
   const top = {}

@@ -8,12 +8,14 @@ This project is created for engineering students who wants to learn the systems 
 
 - **Solda sistem, sağda serbest cisim.** İkisi aynı açıyla durur, birini döndürünce öteki de döner. Kaldırılan parçalar soluk bir iz olarak kalır; hangi kuvvetin neyin yerine geldiğini görürsün.
 - **Kuvveti tut, çek.** Ucundan çekince büyür ve döner, noktasından tutunca parça boyunca kayar. Mesnet tepkileri ve çubuk kuvvetleri anında değişir.
+- **Sayıya tıkla, değiştir.** Altı noktalı her değerin (yük, ölçü, açı, kütle) üstüne yenisini yazabilirsin; `28*g` gibi işlemler de olur.
 - **Parçaya tıkla.** Serbest cisim o parçaya geçer. Kafeste düğüm ya da kesim, istersen bütün düzenek.
+- **Kurulurken izle.** Claude soruyu modellerken parçalar sayfanda tek tek yerine oturur, son parçayla birlikte kuvvetler açılır.
 - **Renkler:** turuncu verilen yük, mor mesnet tepkisi, mavi çekme, kırmızı bası.
 
 ## Kullanım
 
-**Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Skill sana ait, özel bir uygulama sayfası açar ve soruları oraya gönderir.
+**Claude ile:** [statik-atolyesi.skill](statik-atolyesi.skill) dosyasını indirip Claude'da skill olarak ekle. Sonra bir sorunun fotoğrafını gönderip "bu soruyu modelle" de. Her soru sana ait, özel bir sayfada açılır.
 
 **Claude olmadan:** [skill/assets/statik-atolyesi.html](skill/assets/statik-atolyesi.html) dosyasını indirip tarayıcıda aç. Altı örnekle çevrimdışı çalışır.
 
@@ -28,7 +30,7 @@ Kurulan model hatırlanır. Aynı düzenek yeniden gelirse Claude yalnız farkla
 3. O 10 soruda 2 kez daha kullanılırsa **kalıcı** olur.
 4. Süresi dolan silinmez, arşive iner; gerekirse oradan geri gelir.
 
-Hafıza senin kendi sayfanda durur, başkası görmez. Sayımı kod yapar ([src/hafiza.mjs](src/hafiza.mjs)).
+Hafıza sana ait ayrı bir sayfada durur, başkası görmez. Sayımı kod yapar ([src/hafiza.mjs](src/hafiza.mjs)).
 
 ## Neye güvenebilirsin?
 
@@ -60,6 +62,9 @@ Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `
 | `src/motor.mjs` | Genel 2B/3B denge çözücüsü |
 | `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
 | `src/hafiza.mjs`, `src/parcalar.mjs` | Model hafızası, farkla yazma, hazır parçalar |
+| `src/taslak.mjs` | Canlı kurulum: yarım sahnenin çizilebilen kısmı |
+| `src/deger.mjs` | Ekrandaki sayının üstüne yazma |
+| `src/hafiza.html` | Hatırlanan modellerin sayfası |
 | `src/gorunum.mjs` | İki pencereli Three.js görünümü ve çekme |
 | `src/uygulama.mjs`, `src/sayfa.html` | Arayüz ve canlı bağlantı |
 | `ornekler/` | Örnek sahneler |

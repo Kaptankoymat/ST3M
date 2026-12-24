@@ -25,6 +25,16 @@ async def main():
             for r in await g.query_selector_all('.surgu input'):
                 for u in ('min', 'max'): await r.evaluate(f'e=>{{e.value=e.{u};e.oninput({{target:e}})}}'); assert not (await durum())['uyari'], (i, u)
                 await r.evaluate('e=>{e.value=e.defaultValue;e.oninput({target:e})}')
+        # Sayının üstüne tıkla, yeni değer yaz: yük, ölçü, açı, sürgü
+        async def yazdir(yer, metin, tus='Enter'): await g.locator(yer).first.click(); await g.fill('#yeni', metin); await g.keyboard.press(tus); await g.wait_for_timeout(40)
+        await g.select_option('#sahne', 'balkon-kirisi'); await yazdir('#sis .et.kuv.duz:has-text("P")', '9'); d = await durum(); assert yakin(d['vals']['P'], 9) and yakin(d['cevap']['A.fy'] + d['cevap']['B.N'], 21), d
+        await yazdir('#sis .et.olc:has-text("6 m")', '8'); d = await durum(); assert await g.locator('#sis .et.olc', has_text='8 m').count() and yakin(d['cevap']['A.fy'] + d['cevap']['B.N'], 25), d; await cek('kiris-yazma')
+        await yazdir('.surgu .deger', '15 kN'); assert yakin((await durum())['vals']['P'], 15); await yazdir('#sis .et.olc:has-text("8 m")', '0'); assert await g.locator('#degistir').is_visible() and await g.inner_text('#olmadi'); await cek('kiris-hata'); await g.keyboard.press('Escape'); assert not await g.locator('#degistir').is_visible()
+        await yazdir('#sis .et.kuv.duz:has-text("P")', '3', 'Escape'); assert yakin((await durum())['vals']['P'], 15); await g.click('#basaal'); assert yakin((await durum())['vals']['P'], 5) and await g.locator('#sis .et.olc', has_text='6 m').count()
+        await g.select_option('#sahne', 'atolye-vinci'); once = (await durum())['cevap']; await yazdir('#sis .et.olc:has-text("1,6 m")', '2,2'); d = await durum(); assert yakin(d['cevap']['AB.T'], once['AB.T']) and await g.locator('#sis .et.olc', has_text='2,2 m').count(), d
+        await yazdir('#tablo button.duz', '300*g'); d = await durum(); assert yakin(d['cevap']['AB.T'], once['AB.T'] * 2) and await g.locator('.deger.elle').count() == 1, d; await cek('vinc-yazma')
+        await g.select_option('#sahne', 'yayli-lamba'); await yazdir('#sis .et.olc:has-text("°")', '50'); assert yakin((await durum())['vals']['a'], 50); assert not await g.locator('#sis .et.kuv.duz').count() == 0
+        await g.select_option('#sahne', 'atolye-vinci'); assert not await g.locator('#sc .et.kuv.duz', has_text='C').count()
         # Kiriş: yükü yukarı uzat, tepkiler dengede kalmalı
         await g.select_option('#sahne', 'balkon-kirisi'); once = (await durum())['cevap']
         await tut('sis', 'uc', 'P', 0, -40); c = (await durum())['cevap']; dP = c['A.fy'] + c['B.N'] - 17
@@ -43,7 +53,7 @@ async def main():
         await g.click('#basaal'); k = await g.locator('#sis canvas').bounding_box(); n = [await g.locator('#sis .nok', has_text=x).bounding_box() for x in 'BD']; await g.mouse.click(n[1]['x'] + n[1]['width'] / 2 + 16, (n[0]['y'] + n[1]['y']) / 2 - 9); assert (await durum())['secili'] == 'direk', await durum(); await cek('vinc-direk')
         # Denge kurulamayan yönde ok son dengeli hâlinde kalmalı
         await g.select_option('#sahne', 'yayli-lamba'); await tut('sis', 'uc', 'W', 0, -190); assert 'kurulamıyor' in ((await durum())['uyari'] or ''), await durum(); await g.click('#basaal') if await g.locator('#basaal').is_visible() else None
-        await tut('sis', 'uc', 'W', 0, 60); assert await g.locator('output.elle').count() == 1; await cek('lamba-cekme')
+        await tut('sis', 'uc', 'W', 0, 60); assert await g.locator('.deger.elle').count() == 1; await cek('lamba-cekme')
         # 3B: ok kendi doğrultusunda uzar; döndürünce iki pencere birlikte döner
         await g.select_option('#sahne', 'anten-diregi'); once = (await durum())['cevap']; await tut('sis', 'uc', 'F', -40, -8); c = (await durum())['cevap']; assert c['BC.T'] > once['BC.T'] * 1.1 and yakin(c['BC.T'], c['BD.T']), c
         await tut('sis', 'uc', 'F', 190, 38); assert 'gevşer' in ((await durum())['uyari'] or ''), await durum(); await cek('direk-gevsek'); await g.click('#basaal'); assert not (await durum())['uyari']

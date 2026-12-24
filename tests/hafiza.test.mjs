@@ -52,5 +52,5 @@ test('Komut: iki soru üst üste, model ikincide taban olur', () => {
   const o = calis('hazirla', w('2.json', { base: 'ilk-kiris', id: 'ikinci', title: 'İkinci', params: { P: 9 }, given: ['9 kN'] }), d, '--liste', L)
   assert.match(o, /AYNEN GELENLER/); assert.doesNotMatch(o, /model\/ikinci/)
   assert.equal(JSON.parse(readFileSync(join(d, 'liste.json'))).aktif.find(e => e.id === 'ilk-kiris').asama, 'sicak')
-  assert.equal(JSON.parse(JSON.parse(readFileSync(join(d, 'belge.json'))).json).params.P.value, 9)
+  assert.equal(JSON.parse(readFileSync(join(d, 'bolum.json'))).params.P.value, 9)
 })

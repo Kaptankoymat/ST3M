@@ -8,31 +8,40 @@ export const SURE = { yeni: 3, sicak: 10 }, KALICI = 2, ARSIV = 200
 export const bosListe = () => ({ sayac: 0, son: null, aktif: [], arsiv: [] })
 const nesne = x => x && typeof x === 'object' && !Array.isArray(x)
 
-/** Eski modelin üstüne farkları işler. null siler; connections ve loads "id", ask "name" ile eşleşir. */
-export function birlestir(a, b) {
-  const kat = (x, y, yol) => {
-    if (yol === 'params') {
-      const o = { ...x }
-      for (const [k, v] of Object.entries(y)) {
-        if (v === null) { delete o[k]; continue }
-        const p = nesne(o[k]) ? { ...o[k], ...(nesne(v) ? v : { value: v }) } : v
-        if (nesne(p) && p.min !== undefined) { p.min = Math.min(p.min, p.value); p.max = Math.max(p.max, p.value) }
-        o[k] = p
-      }
-      return o
+/** null siler; connections ve loads "id", ask "name" ile eşleşir. */
+function kat(x, y, yol) {
+  if (yol === 'params') {
+    const o = { ...x }
+    for (const [k, v] of Object.entries(y)) {
+      if (v === null) { delete o[k]; continue }
+      const p = nesne(o[k]) ? { ...o[k], ...(nesne(v) ? v : { value: v }) } : v
+      if (nesne(p) && p.min !== undefined) { p.min = Math.min(p.min, p.value); p.max = Math.max(p.max, p.value) }
+      o[k] = p
     }
-    if (nesne(x) && nesne(y)) { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (v === null) delete o[k]; else o[k] = kat(x[k], v, yol ? yol + '.' + k : k); return o }
-    const an = { connections: 'id', loads: 'id', ask: 'name' }[yol]
-    if (an && Array.isArray(x) && Array.isArray(y)) {
-      const o = x.map(e => structuredClone(e))
-      for (const e of y) { const i = o.findIndex(q => q[an] === e[an]); if (e.sil) { if (i >= 0) o.splice(i, 1) } else if (i >= 0) o[i] = 'type' in e && e.type !== o[i].type || 'force' in e && !('force' in o[i]) || 'w0' in e && !('w0' in o[i]) ? e : { ...o[i], ...e }; else o.push(e) }
-      return o
-    }
-    return structuredClone(y)
+    return o
   }
+  if (nesne(x) && nesne(y)) { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (v === null) delete o[k]; else o[k] = kat(x[k], v, yol ? yol + '.' + k : k); return o }
+  const an = { connections: 'id', loads: 'id', ask: 'name' }[yol]
+  if (an && Array.isArray(x) && Array.isArray(y)) {
+    const o = x.map(e => structuredClone(e))
+    for (const e of y) { const i = o.findIndex(q => q[an] === e[an]); if (e.sil) { if (i >= 0) o.splice(i, 1) } else if (i >= 0) o[i] = 'type' in e && e.type !== o[i].type || 'force' in e && !('force' in o[i]) || 'w0' in e && !('w0' in o[i]) ? e : { ...o[i], ...e }; else o.push(e) }
+    return o
+  }
+  return structuredClone(y)
+}
+
+/** Eski modelin üstüne farkları işler. */
+export function birlestir(a, b) {
   // Metinler eski soruya aittir, devralınmaz
   const { question, given, assumptions, image, base, ...kok } = a, { base: _, ...fark } = b
   return kat(kok, fark, '')
+}
+
+/** Canlı yazılan bölümleri sırasıyla tek sahnede toplar. */
+export function topla(bolumler) {
+  let s = {}
+  for (const { sira, son, ...b } of [...bolumler].sort((a, b) => a.sira - b.sira)) s = kat(s, b, '')
+  return s
 }
 
 /** {"part":"motor","at":"G","scale":0.8,"flip":true} → çizim parçaları */

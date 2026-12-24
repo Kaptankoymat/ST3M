@@ -4,17 +4,16 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { coz, denetle, dogrula, varsayilan, diyagram } from './motor.mjs'
 import * as O from './anlat.mjs'
-import { birlestir, parcalariAc, kullanilanParcalar, ozet, ilerlet, bosListe } from './hafiza.mjs'
+import { birlestir, topla, parcalariAc, kullanilanParcalar, ozet, ilerlet, bosListe } from './hafiza.mjs'
 import HAZIR from './parcalar.mjs'
 
 const [, , komut, ...arg] = process.argv
 const oku = f => JSON.parse(readFileSync(f, 'utf8'))
 const YARDIM = `Kullanım:
-  node statik.mjs hazirla sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
+  node statik.mjs hazirla sahne-listesi|sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
                                                 Farkları işle, denetle, gönderilecek belgeleri ve yeni hafıza listesini yaz
   node statik.mjs kontrol sahne.json            Denetle, çöz, çözüm yolunu yaz
   node statik.mjs karsilastir a.json b.json     Bağımsız iki modelin cevaplarını karşılaştır
-  node statik.mjs belge sahne.json cikti.json [foto-adresi]   Uygulamanın veritabanı belgesini hazırla
   node statik.mjs gom sahne.json sablon.html cikti.html       Sahneyi tek dosyalık sayfaya göm`
 
 function incele(f, ham = oku(f)) {
@@ -56,13 +55,23 @@ function bul(f, uygun) {
   for (const a of aday) { const y = gez(a); if (y) return y }
   return null
 }
+/** Sayfadaki "sahne" koleksiyonunun dosyası ya da tek sahne dosyası. */
+function taslakOku(f) {
+  const satir = [], gez = x => { if (!x || typeof x !== 'object') return; if (x.data && typeof x.data === 'object' && /^\d/.test(x.id ?? '')) satir.push(x); else Object.values(x).forEach(gez) }
+  const m = readFileSync(f, 'utf8'); let tek
+  try { tek = JSON.parse(m); gez(tek) } catch { for (const l of m.split('\n')) if (l.trim().startsWith('{')) try { gez(JSON.parse(l)) } catch { /* bu satır belge değil */ } }
+  if (satir.length) return { fark: topla(satir.map(x => ({ ...x.data, sira: parseFloat(x.id) }))), canli: true }
+  if (!tek) throw Error('Dosyada sahne ya da canlı bölüm bulunamadı.')
+  return { fark: tek, canli: false }
+}
 function gonder(taslakYolu, klasor, sec) {
-  const fark = oku(taslakYolu), havuz = new Map(), kendi = dirname(fileURLToPath(import.meta.url))
+  const { fark, canli } = taslakOku(taslakYolu), havuz = new Map(), kendi = dirname(fileURLToPath(import.meta.url))
   mkdirSync(klasor, { recursive: true })
   const al = f => { const m = bul(f, x => x.bodies && x.connections || x.parca && x.ad); if (m) havuz.set(m.parca ? 'parca-' + m.ad : m.id, m) }
   for (const d of [join(kendi, '../ornekler'), join(kendi, '../../ornekler')]) if (existsSync(d)) for (const f of readdirSync(d)) if (f.endsWith('.json')) al(join(d, f))
   for (const f of readdirSync(klasor)) if (/^model-.*\.json$/.test(f)) al(join(klasor, f))
   sec.model.forEach(al)
+  if (canli && fark.base) throw Error('"base" canlı bölümlerde kullanılmaz. Farkı sahne.json dosyasına yazıp komuta onu ver.')
   let s = fark, aynen = []
   if (fark.base) {
     const b = havuz.get(fark.base); if (!b) throw Error(`"${fark.base}" modeli bulunamadı. Veritabanındaki model/${fark.base} belgesini dosyaya alıp --model ile ver.`)
@@ -82,18 +91,21 @@ function gonder(taslakYolu, klasor, sec) {
   if (sorun.length) return console.log('SORUN VAR\n  ' + [...sorun, ...not].join('\n  ')), process.exitCode = 1
   if (sec.foto) s = { ...s, image: sec.foto }
   const yaz = (ad, x) => { const f = join(klasor, ad); writeFileSync(f, JSON.stringify(x)); return f }, is = []
-  yaz('tam-sahne.json', s); is.push(['sahneler/' + s.id, yaz('belge.json', { title: s.title ?? 'Adsız soru', json: JSON.stringify(s) })])
+  yaz('tam-sahne.json', s)
+  const soru = canli ? sec.foto ? [['sahne/90', yaz('foto.json', { image: sec.foto })]] : [] : [['sahne/1', yaz('bolum.json', { ...s, fbd: s.fbd ?? O.incelenecek(s), son: true })]]
   // Hafıza: farkla yazılan sahne eski modelin tekrarıdır, ayrı kayıt olmaz
   const yeni = [], { image, ...temiz } = s
   if (!fark.base) { yeni.push({ id: s.id, ad: s.title ?? s.id, tur: 'model', ozet: ozet(s) }); is.push(['model/' + s.id, yaz(`model-${s.id}.json`, { json: JSON.stringify(temiz) })]) }
   for (const [p, d] of Object.entries(fark.parts ?? {})) if (pk.includes(p)) { yeni.push({ id: 'parca-' + p, ad: p, tur: 'parça', ozet: `${d.length} çizim öğesi` }); is.push(['model/parca-' + p, yaz(`model-parca-${p}.json`, { json: JSON.stringify({ ad: p, parca: d }) })]) }
   const L = ilerlet(sec.liste ? bul(sec.liste, x => Array.isArray(x.aktif)) : bosListe(), { id: s.id, kullanilan: [fark.base, ...pk.filter(p => !fark.parts?.[p]).map(p => 'parca-' + p)].filter(Boolean), yeni })
-  is.push(['durum/kutuphane', yaz('liste.json', L)], ['durum/aktif', yaz('aktif.json', { id: s.id, rev: Date.now() })])
+  is.push(['durum/kutuphane', yaz('liste.json', L)])
   console.log(`TAMAM: ${s.title}`); for (const q of r.cevap) console.log(`  ${q.name} = ${O.sayi(q.value, 4)} ${q.unit ?? ''}`)
   if (aynen.length) console.log(`\nESKİ MODELDEN AYNEN GELENLER, yeni şekille karşılaştır:\n  ${aynen.join('\n  ')}`)
   if (fark.base && JSON.stringify(havuz.get(fark.base).units ?? {}) !== JSON.stringify(s.units ?? {})) console.log('\nDİKKAT: birimler eski modelden farklı. Devralınan her yükü ve ölçüyü yeni birime çevir.')
   if (not.length) console.log('\nNOTLAR\n  ' + not.join('\n  '))
-  console.log('\nTEK ÇAĞRIDA, BU SIRAYLA YAZ (varsa belgenin sürümünü de ver)'); for (const [p, f] of is) console.log(`  ${p}  ←  ${f}`)
+  const yazdir = q => q.forEach(([p, f]) => console.log(`  ${p}  ←  ${f}`))
+  if (soru.length) { console.log('\nSORUNUN SAYFASINA YAZ'); yazdir(soru) }
+  console.log('\nHAFIZA SAYFASINA TEK ÇAĞRIDA YAZ (varsa belgenin sürümünü de ver)'); yazdir(is)
 }
 
 try {
@@ -124,11 +136,6 @@ try {
     }
     console.log(fark ? '\nFARKLI: şekle dön, iki modelin hangi veriyi farklı okuduğunu bul.' : '\nAYNI: iki bağımsız okuma birbirini destekliyor.')
     process.exitCode = fark ? 1 : 0
-  } else if (komut === 'belge' && arg[1]) {
-    const { s, sorun } = incele(arg[0]); if (sorun.length) throw Error(sorun.join('\n'))
-    if (arg[2]) s.image = arg[2]
-    writeFileSync(arg[1], JSON.stringify({ title: s.title ?? 'Adsız soru', json: JSON.stringify(s) }))
-    console.log('Yazıldı:', arg[1])
   } else if (komut === 'gom' && arg[2]) {
     const { s, sorun } = incele(arg[0]); if (sorun.length) throw Error(sorun.join('\n'))
     const t = readFileSync(arg[1], 'utf8'), k = /(<script type="application\/json" id="gomulu">)null(<\/script>)/

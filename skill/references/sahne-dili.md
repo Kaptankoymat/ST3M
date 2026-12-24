@@ -4,6 +4,8 @@ Sahne tek bir JSON nesnesidir. Sayı beklenen her yere sayı ya da ifade yazıla
 
 İçindekiler: [Eksenler](#eksenler-ve-birimler) · [Noktalar ve cisimler](#noktalar-ve-cisimler) · [Bağlantılar](#bağlantılar-bilinmeyenler) · [Yükler](#yükler-bilinenler) · [Sorulanlar](#sorulanlar) · [Sürgüler](#sürgüler-ve-aranan-geometri) · [Serbest cisim ve metin](#serbest-cisim-ve-metin) · [Çizim](#çizim) · [Eski modelden başlamak](#eski-modelden-başlamak) · [Kalıplar](#sık-kalıplar) · [Örnek](#küçük-örnek)
 
+Canlı kurulumda bu nesneyi bölümlere ayırıp gönderirsin (SKILL.md, 3. adım). Sonuncuya ayrıca `"son": true` yazılır. Henüz gelmemiş bir noktaya bağlı parça, o nokta gelene kadar görünmez.
+
 ## Eksenler ve birimler
 
 - `dim`: `2` ya da `3`.
@@ -71,7 +73,7 @@ Ek alanlar: `name` (öğrencinin göreceği ad: "C mafsalı"), `label` (kuvvet s
 "params": {"m": {"label": "Motorun kütlesi", "unit": "kg", "value": 150, "min": 20, "max": 300, "step": 5}, "L0": 0.4}
 ```
 
-Düz sayı yazılan parametre sabittir. Aralığı, düzeneğin anlamını bozmayacak kadar geniş tut.
+Düz sayı yazılan parametre sabittir. `min` ve `max` yazılmazsa sürgü çıkmaz, yalnız üstüne tıklanıp değiştirilebilen bir sayı görünür. Aralığı, düzeneğin anlamını bozmayacak kadar geniş tut.
 
 Geometri bilinmiyorsa (sarkma, yay uzaması) koşul yaz:
 
@@ -111,6 +113,7 @@ Kendi parçanı da tanımlayabilirsin: `"parts": {"varil": [{"cyl": [[0, 0], [0,
 
 - 2B sahnede de `shape` koordinatına üçüncü bir sayı yazabilirsin: `[1, 2, 0.15]` parçayı öne alır. Birbirine bağlanmadan geçen çubukları böyle ayır.
 - `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Uzunluğu kod yazar; `offset` ekran ölçeğindedir, 0,5 ile 1,5 arası iyi durur; `[0, -1]` ölçüyü nesnenin altına, `[1, 0]` sağına koyar. 3B'de sahne eksenlerinde üç bileşen yaz: `[0, 0, -0.8]`.
+- Öğrenci yüklerin, `dims` ölçülerinin ve `params` içindeki bir açıya bağlı `angles` değerlerinin üstüne tıklayıp yeni sayı yazabilir. Ölçü bir parametreye bağlıysa parametre değişir, değilse ölçünün bir ucundaki noktalar kayar. `solve` ile bulunan uzunluk yazılamaz.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` ve `to`: yön ya da nokta.
 - 3B sahne +x ve +z tarafından, hafif sağdan görünür; öğrenci döndürebilir.
 - `labels`: gösterilecek nokta adları; boş liste hiçbirini göstermez.

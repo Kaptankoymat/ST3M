@@ -35,7 +35,7 @@ export function gorunumKur(host, olay = {}) {
     if (!mats.has(k)) mats.set(k, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...(flat ? { depthTest: false } : { roughness: .62, metalness: .08 }) }))
     return mats.get(k)
   }
-  let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1
+  let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false
 
   const m3 = a => V(a[sira3[0]], a[sira3[1]], a[sira3[2]])
   const geri = v => { const o = []; [v.x, v.y, v.z].forEach((x, i) => { o[sira3[i]] = x }); return o }
@@ -46,7 +46,7 @@ export function gorunumKur(host, olay = {}) {
   const renk = (c, d) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : RENK[c] ?? RENK[d]
 
   // --- Temel parçalar
-  function mesh(g, ge, c, p, flat) { const m = new T.Mesh(ge, mat(c, solgun, flat)); m.position.copy(p); m.userData.b = sahip; if (flat) m.renderOrder = sira++; g.add(m); return m }
+  function mesh(g, ge, c, p, flat) { const m = new T.Mesh(ge, mat(vurgu ? OK.yuk : c, solgun, flat)); m.position.copy(p); m.userData.b = sahip; if (flat) m.renderOrder = sira++; g.add(m); return m }
   function kutu(g, p, x, y, z, c) { const m = mesh(g, geo.box, c, p); m.scale.set(x, y, z); return m }
   function top_(g, p, r, c, flat) { const m = mesh(g, geo.ball, c, p, flat); m.scale.setScalar(r); return m }
   function mil(g, a, b, r, c, ge = 'cyl', flat = false) {
@@ -64,8 +64,10 @@ export function gorunumKur(host, olay = {}) {
     altYazi(e, text)
     if (renk_ !== undefined) e.style.setProperty('--r', '#' + renk_.toString(16).padStart(6, '0'))
     if (key) { e.dataset.key = key; e.onpointerenter = () => olay.uzerinde?.(key); e.onpointerleave = () => olay.uzerinde?.(null) }
-    overlay.append(e); labels.push({ p, e, on, dx, dy, yon, sabit: cls.includes('halka') })
+    overlay.append(e); labels.push({ p, e, on, dx, dy, yon, sabit: cls.includes('halka') }); return e
   }
+  /** Üstüne yeni değer yazılabilen etiket. */
+  function yazilir(e, tip, id) { if (!olay.duzenle) return; e.classList.add('duz'); e.title = 'Değeri değiştir'; e.tabIndex = 0; e.setAttribute('role', 'button'); e.onclick = () => olay.duzenle({ tip, id }, e); e.onkeydown = q => { if (q.key === 'Enter' || q.key === ' ') { q.preventDefault(); e.onclick() } } }
   function sekil(g, q, ana) {
     const w = q.w !== undefined ? num(q.w) * k : undefined, r = q.r !== undefined ? num(q.r) * k : undefined, c = renk(q.c, ana)
     if (q.bar) for (let i = 1; i < q.bar.length; i++) lama(g, pos(pt(q.bar[i - 1])), pos(pt(q.bar[i])), Math.max(w ?? .17, .05), c, Math.max(.12, Math.min(.36, w ?? .2)))
@@ -151,16 +153,16 @@ export function gorunumKur(host, olay = {}) {
 
   // --- Çerçeve: ölçek açılışta bir kez belirlenir, çekerken sabit kalır
   function sekilNoktalari(bs) { const o = []; for (const b of bs) for (const q of cismi(S, b).shape ?? []) { for (const key of ['bar', 'tube', 'cyl', 'plate', 'cone']) for (const p of q[key] ?? []) o.push(pt(p)); for (const key of ['ball', 'disk']) if (q[key]) o.push(pt(q[key])); if (q.box) { const c = pt(q.box), z = q.size.map(num); o.push(c.map((x, i) => x - (z[i] ?? 0) / 2), c.map((x, i) => x + (z[i] ?? 0) / 2)) } } return o }
-  function hepsi() { const o = sekilNoktalari(Object.keys(S.bodies)); for (const b of Object.keys(S.bodies)) o.push(...temaslar(b)); for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p)); return o }
+  function hepsi() { const o = sekilNoktalari(Object.keys(S.bodies)); for (const b of Object.keys(S.bodies)) o.push(...temaslar(b)); for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p)); if (S.taslak) o.push(...Object.values(R.P)); return o }
   const kapsa = ps => { const b = new T.Box3(); ps.forEach(p => b.expandByPoint(m3(p))); return { c: b.getCenter(V()), z: b.getSize(V()) } }
-  function cerceve(s, r, iso) {
+  function cerceve(s, r, iso, acikalsin) {
     S = s; R = r; sira3 = s.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s.up ?? 'z'] : [0, 1, 2]
     const A = kapsa(hepsi()), boy = z => Math.max(z.x / 6.4, z.y / 3.9, z.z / 5, 1e-9)
     ctr = A.c; k = 1 / boy(A.z); let z = A.z.clone().multiplyScalar(k)
     // Küçük bir parça seçildiyse ona yaklaş; yön aynı kalır
     if (iso) { const ps = [...iso].flatMap(b => [...temaslar(b), ...sekilNoktalari([b])]), B = kapsa(ps); if (boy(B.z) * k < .42) { ctr = B.c; k = Math.min(1 / Math.max(boy(B.z), 1e-9), k * 2.2); z = B.z.multiplyScalar(k).max(V(1, 1, 1)) } }
     gen = Math.max(5.6, Math.max(z.x, z.z * .9) + 3.3); yuk = Math.max(4.8, z.y + 4)
-    ortala()
+    acikalsin ? boyutla() : ortala()
   }
 
   /** d: { iso, secili, oklar, momentler, yayili, renkli, halkalar, kesit } — iso: serbest cisim penceresi */
@@ -176,26 +178,29 @@ export function gorunumKur(host, olay = {}) {
       solgun = d.iso ? icinde(b) ? 1 : IZ : !d.secili || d.secili.has(b) ? 1 : SOLUK
       sahip = b
       const sh = cismi(s, b).shape
-      if (sh?.length) for (const q of sh) sekil(world, q, 'steel')
-      else if (cismi(s, b).type === 'rigid') varsayilanSekil(world, b)
+      if (sh?.length) sh.forEach((q, i) => { vurgu = d.yeni?.k === 'b:' + b && i === sh.length - 1; sekil(world, q, 'steel') })
+      else if (cismi(s, b).type === 'rigid') { vurgu = d.yeni?.k === 'b:' + b; varsayilanSekil(world, b) }
       else { const p = temaslar(b)[0]; if (p) mil(world, pos(p).add(V(0, 0, -.13)), pos(p).add(V(0, 0, .13)), .13, RENK.navy) }
+      vurgu = false
     }
     sahip = null
     for (const c of s.connections) {
       const v = r.scope[c.id + '.T'], rk = v !== undefined && !c.spring && s.connections.length > 1 && !d.iso ? (Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi) : undefined
       solgun = d.iso ? c.a && c.b && c.b !== 'ground' && icinde(c.a) && icinde(c.b) ? 1 : IZ : 1
-      baglanti(c, rk)
+      vurgu = d.yeni?.k === 'c:' + c.id; baglanti(c, rk); vurgu = false
     }
     solgun = d.iso ? IZ : 1
     for (const q of s.scenery ?? []) sekil(world, q, 'concrete')
     solgun = 1
 
+    // Kurulurken noktalar önden görünür, parçalar üstlerine gelir
+    if (s.taslak) for (const p of Object.values(r.P)) top_(world, pos(p), .06, OK.notr)
     const on = V(0, 0, s.dim === 2 ? .3 : 0)
     for (const o of d.oklar ?? []) {
       const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(o.p).add(on), e = ok(p, f, L, OK[o.tur], o.uc)
       const n = f.clone().normalize(), out = o.uc ? n.clone().negate() : n
       const h = o.uc ? e : e.clone().addScaledVector(n, .2)
-      tag(o.tut ? h.clone().addScaledVector(out, .15) : e, o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key, out)
+      const et = tag(o.tut ? h.clone().addScaledVector(out, .15) : e, o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key, out); if (o.tut) yazilir(et, 'yuk', o.key)
       if (o.tut) { top_(world, h, .15, OK.yuk, true); top_(world, h.clone().add(V(0, 0, .1)), .07, 0xffffff, true); tutamak.push({ tip: 'uc', id: o.key, o: p, e: h, dir: n, uc: o.uc }) }
       if (o.kaydir) { top_(world, p, .1, OK.yuk, true); tutamak.push({ tip: 'nokta', id: o.kaydir.ad, e: p, seg: o.kaydir.seg.map(q => q.map(x => pos(x).add(on))) }) }
     }
@@ -204,10 +209,10 @@ export function gorunumKur(host, olay = {}) {
       for (let i = 0; i <= n; i++) { const t = i / n, h = Math.min(ENUZUN, Math.max(-ENUZUN, (q.a + (q.b - q.a) * t) * q.olcek)), c = a.clone().lerp(b, t).add(z).addScaledVector(u, -.12); uc.push(c.clone().addScaledVector(u, -h)); if (Math.abs(h) > .1) ok(c, u.clone().multiplyScalar(Math.sign(h)), Math.abs(h), OK.yuk, true) }
       for (let i = 1; i < uc.length; i++) mil(world, uc[i - 1], uc[i], .02, OK.yuk, 'cyl', true)
       const son = Math.abs(q.b) >= Math.abs(q.a), e = son ? uc.at(-1) : uc[0], kok = (son ? b : a).clone().add(z).addScaledVector(u, -.12)
-      tag(e, q.ad, 'kuv', 3, 0, -20, OK.yuk, q.key)
+      const et = tag(e, q.ad, 'kuv', 3, 0, -20, OK.yuk, q.key); if (q.tut) yazilir(et, 'yuk', q.key)
       if (q.tut) { top_(world, e, .15, OK.yuk, true); top_(world, e.clone().add(V(0, 0, .1)), .07, 0xffffff, true); tutamak.push({ tip: 'yayili', id: q.key, o: kok, e, dir: u.clone().negate() }) }
     }
-    for (const o of d.momentler ?? []) tag(donme(pos(o.p).add(on), m3(o.ax), o.isaret, OK[o.tur]), o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key)
+    for (const o of d.momentler ?? []) { const et = tag(donme(pos(o.p).add(on), m3(o.ax), o.isaret, OK[o.tur]), o.ad, 'kuv', 3, 0, 0, OK[o.tur], o.key); if (o.tut) yazilir(et, 'yuk', o.key) }
     for (const h of d.halkalar ?? []) tag(pos(h.p).add(on), '', 'halka', 9, 0, 0, OK[h.tur], h.key)
 
     // Nokta adları, ölçüler, açılar
@@ -216,20 +221,20 @@ export function gorunumKur(host, olay = {}) {
     const tem = d.iso && [...d.iso].flatMap(temaslar)
     for (const n of s.labels ?? [...kul].filter(n => /^\p{Lu}'?$/u.test(n))) if (r.P[n] && (!d.iso || tem.some(p => len(sub(p, r.P[n])) < 1e-9))) tag(pos(r.P[n]).add(V(0, 0, .2)), n, 'nok', 2, -16, 18)
     if (!d.iso) {
-      for (const o of s.dims ?? []) {
+      for (const [i, o] of (s.dims ?? []).entries()) {
         const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > .7 ? V(.12, 0, 0) : V(0, .12, 0)
         if (a.distanceTo(b) < .05) continue
         mil(world, a, b, .011, OK.notr); for (const p of [a, b]) mil(world, p.clone().sub(t), p.clone().add(t), .011, OK.notr)
-        tag(a.clone().lerp(b, .5), o.text ?? len(sub(B, A)).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ' + (s.units?.length ?? 'm'), 'olc', 1)
+        const et = tag(a.clone().lerp(b, .5), o.text ?? len(sub(B, A)).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ' + (s.units?.length ?? 'm'), 'olc', 1); if (d.duz?.olcu.has(i)) yazilir(et, 'olcu', i)
       }
     }
-    for (const o of s.angles ?? []) {
+    for (const [i, o] of (s.angles ?? []).entries()) {
       const at = pt(o.at); if (d.iso && !tem.some(p => len(sub(p, at)) < 1e-9)) continue
       const yon = x => typeof x === 'string' ? sub(r.P[x], at) : pt(x), a = m3(yon(o.from)).normalize(), b = m3(yon(o.to)).normalize(), t = a.angleTo(b); if (t < .02) continue
       const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, .16)), P = i => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i)).multiplyScalar(.75).add(kk)
       for (let i = 0; i < 14; i++) mil(world, P(i / 14), P((i + 1) / 14), .015, OK.notr, 'cyl', true)
       mil(world, kk, kk.clone().add(a), .01, OK.notr, 'cyl', true)
-      tag(P(.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '°', 'olc', 1)
+      const et = tag(P(.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '°', 'olc', 1); if (d.duz?.aci.has(i)) yazilir(et, 'aci', i)
     }
     if (d.kesit) { const m = mesh(world, geo.box, OK.cekme, pos(d.kesit.p), true); m.material = mat(OK.cekme, .28, true); m.scale.set(.03, 1.5, 1); m.quaternion.setFromUnitVectors(V(1, 0, 0), m3(d.kesit.u).normalize()) }
     render()
@@ -264,6 +269,8 @@ export function gorunumKur(host, olay = {}) {
       })
     }
   }
+  /** Yeni bir model kurulurken önceki sahne ekranda kalmasın. */
+  const temizle = () => { world.clear(); overlay.replaceChildren(); labels = []; tutamak = []; ren.render(scene, cam) }
   const isaretle = key => { for (const e of overlay.children) e.classList.toggle('par', !!key && e.dataset.key === key) }
 
   // --- Tutup çekme
@@ -306,5 +313,5 @@ export function gorunumKur(host, olay = {}) {
   }
   host.addEventListener('pointerup', birak, true); host.addEventListener('pointercancel', birak, true)
   new ResizeObserver(boyutla).observe(host)
-  return { ciz, cerceve, ortala, esle, isaretle, tutamaklar: () => tutamak.map(t => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) }
+  return { ciz, cerceve, temizle, ortala, esle, isaretle, tutamaklar: () => tutamak.map(t => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) }
 }

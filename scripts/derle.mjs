@@ -22,5 +22,5 @@ const html = readFileSync('src/sayfa.html', 'utf8').replace('<!--KOD-->', () => 
 mkdirSync('dist', { recursive: true }); writeFileSync('dist/statik-atolyesi.html', html)
 // Komut satırı aracı: skill bunu Node ile çalıştırır, kurulum gerekmez.
 await esbuild.build({ entryPoints: ['src/arac.mjs'], bundle: true, platform: 'node', format: 'esm', charset: 'utf8', outfile: 'dist/statik.mjs' })
-if (existsSync('skill')) { mkdirSync('skill/scripts', { recursive: true }); mkdirSync('skill/assets', { recursive: true }); copyFileSync('dist/statik.mjs', 'skill/scripts/statik.mjs'); copyFileSync('dist/statik-atolyesi.html', 'skill/assets/statik-atolyesi.html'); mkdirSync('skill/ornekler', { recursive: true }); for (const f of readdirSync('ornekler')) copyFileSync('ornekler/' + f, 'skill/ornekler/' + f) }
+if (existsSync('skill')) { mkdirSync('skill/scripts', { recursive: true }); mkdirSync('skill/assets', { recursive: true }); copyFileSync('dist/statik.mjs', 'skill/scripts/statik.mjs'); copyFileSync('dist/statik-atolyesi.html', 'skill/assets/statik-atolyesi.html'); copyFileSync('src/hafiza.html', 'skill/assets/hafiza.html'); mkdirSync('skill/ornekler', { recursive: true }); for (const f of readdirSync('ornekler')) copyFileSync('ornekler/' + f, 'skill/ornekler/' + f) }
 console.log('dist/statik-atolyesi.html', Math.round(html.length / 1024) + ' KB')

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Statik Atölyesi Hafızası</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:light-dark(#fff,#141517);color:light-dark(#17191c,#f1f1ef);font:16px/1.5 Geist,"Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px;display:grid;gap:20px}h1,h2,p,ul{margin:0;padding:0}h1{font-size:24px;line-height:1.2}h2{font-size:17px}
+section{display:grid;gap:4px}ul{list-style:none}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:10px 0;border-top:1px solid light-dark(#dcdedf,#33363a)}b{font-weight:600}
+small,p{color:light-dark(#5a6067,#a6abb1)}small{grid-column:1/-1;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Hatırlanan modeller</h1>
+<p>Benzer bir soru gelirse Claude buradaki modelden başlar ve yalnız farkları yazar. Soruların kendisi ayrı sayfalarda durur.</p>
+<div id="liste" role="status">Yükleniyor</div>
+</main>
+<script>
+const h = (t, x, ...k) => { const e = document.createElement(t); if (x) e.textContent = x; e.append(...k); return e }
+const yer = document.getElementById('liste'), yaz = x => yer.replaceChildren(h('p', x))
+let geldi = false
+function goster(L) {
+  const kalan = e => e.asama === 'kalici' ? 'Kalıcı' : Math.max(0, e.bitis - L.sayac) + ' soru daha'
+  const bolum = (ad, q, f) => q.length ? [h('section', '', h('h2', ad), h('ul', '', ...q.map(e => h('li', '', h('b', String(e.ad)), h('span', f(e)), h('small', String(e.ozet ?? ''))))))] : []
+  const k = [...bolum('Akılda', L.aktif ?? [], kalan), ...bolum('Arşiv', [...(L.arsiv ?? [])].reverse(), () => '')]
+  k.length ? yer.replaceChildren(...k) : yaz('Henüz model yok.')
+}
+if (!window.claude?.use) yaz('Bu sayfa Claude içinde çalışır.')
+else claude.use('db').then(d => {
+  if (!d) return yaz('Hafıza şu an okunamıyor.')
+  d.doc('durum/kutuphane').onSnapshot(q => { if (q.exists) { geldi = true; goster(q.data()) } else if (!geldi) yaz('Henüz model yok.') }, () => { if (!geldi) yaz('Hafıza şu an okunamıyor.') })
+}).catch(() => yaz('Hafıza şu an okunamıyor.'))
+</script>
+</body>
+</html>

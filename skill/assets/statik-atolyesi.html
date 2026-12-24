@@ -24,15 +24,21 @@ section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#sag{bor
 #cipler{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px}#cipler button{flex:none}
 .sahne{position:relative;overflow:hidden;min-height:0;background:radial-gradient(light-dark(#d9dbdc,#2b2e32) 1px,transparent 1.3px) 0 0/24px 24px}.sahne canvas{display:block;touch-action:none;cursor:grab}.cekiyor,.cekiyor canvas{cursor:grabbing!important}
 .bozuk #sc canvas,.bozuk #sc .etiketler{opacity:.25}
+.tek{grid-template-rows:minmax(0,1fr)}.tek header{display:none}
+.duz{cursor:text}.et.duz{pointer-events:auto;text-decoration:underline dotted;text-underline-offset:3px}.et.duz:hover{background:var(--fill)}button.duz,button.deger{min-height:0;border:0;padding:0 2px;background:none;border-radius:4px;text-decoration:underline dotted;text-underline-offset:3px;cursor:text}button.duz:hover{background:var(--fill)}
+#degistir{position:fixed;z-index:9;display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--soft);box-shadow:0 6px 24px #0004;max-width:min(280px,92vw)}#degistir label{font-size:14px;color:var(--soft)}#degistir div{display:flex;align-items:center;gap:8px}#yeni{width:130px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:600;font-variant-numeric:tabular-nums}#olmadi{font-size:14px;color:var(--bad)}#olmadi:empty{display:none}
 .etiketler{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .et{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1.25;padding:2px 6px;border-radius:5px;background:light-dark(#ffffffd9,#141517d9)}.et.kuv{font-weight:600;font-size:15px;pointer-events:auto;color:light-dark(color-mix(in oklab,var(--r),#000 22%),color-mix(in oklab,var(--r),#fff 45%))}.et.nok{font-weight:600;background:none;padding:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg)}.et.olc{font-size:13px;color:var(--soft)}
 .et.halka{width:24px;height:24px;padding:0;border-radius:50%;background:none;border:2.5px solid var(--r);pointer-events:auto}
 .et.kuv.par{background:var(--r);color:#fff}.et.halka.par{background:color-mix(in srgb,var(--r) 45%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--r) 30%,transparent)}
 #uyari{position:absolute;left:50%;top:10px;translate:-50% 0;width:max-content;max-width:92%;background:var(--bg);border:2px solid var(--hot);border-radius:10px;padding:8px 14px;font-weight:500;z-index:2}
-#ipucu{position:absolute;left:14px;bottom:10px;font-size:15px;color:var(--soft);pointer-events:none}#ipucu i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e2541b;box-shadow:inset 0 0 0 3px #e2541b,inset 0 0 0 9px #fff;vertical-align:-1px;margin-right:6px}
+#kurulum{display:none;position:absolute;inset:0;padding:16px 18px;overflow-y:auto;align-content:start;gap:12px;background:var(--bg)}.kuruluyor #kurulum{display:grid}.kuruluyor #sagalt{visibility:hidden}
+#durum{font-weight:600}#durum.suruyor::after{content:"";display:inline-block;width:1.5em;text-align:left;animation:nokta 1.2s steps(1) infinite}@keyframes nokta{0%{content:"."}33%{content:".."}66%{content:"..."}}
+#adimlar{list-style:none;margin:0;padding:0;display:grid;gap:2px}#adimlar li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:7px;animation:gel .25s ease-out}#adimlar li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--r)}#adimlar .yeni{background:var(--fill);font-weight:600}@keyframes gel{from{opacity:0;translate:0 6px}}.cisim{--r:var(--soft)}
+#ipucu{position:absolute;left:16px;top:4px;font-size:15px;color:var(--soft);pointer-events:none}#ipucu i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e2541b;box-shadow:inset 0 0 0 3px #e2541b,inset 0 0 0 9px #fff;vertical-align:-1px;margin-right:6px}
 .taban{border-top:1px solid var(--line);max-height:34vh;overflow-y:auto;padding:12px 16px}#sagalt{border-left:1px solid var(--line)}
 #bilgi{display:grid;gap:12px}#bilgi img{max-width:100%;max-height:300px;border:1px solid var(--line);border-radius:8px;background:#fff}#bilgi ul{padding-left:20px;font-size:15px}summary{cursor:pointer;font-weight:600}details[open]{display:grid;gap:8px}
-.surguler{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 24px}.surgu{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px}.surgu output{font-weight:600;font-variant-numeric:tabular-nums}.surgu .elle{font-weight:400;color:var(--soft)}.surgu input{grid-column:1/-1;width:100%;height:28px;margin:0}input[type=range]{accent-color:var(--hot)}
+.surguler{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 24px}.surgu{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px}.surguler{align-items:start}.surgu .deger{justify-self:end;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.surgu .elle{font-weight:400;color:var(--soft)}.surgu input{grid-column:1/-1;width:100%;height:28px;margin:0}input[type=range]{accent-color:var(--hot)}
 #tablo{list-style:none;display:grid;gap:2px}#tablo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:6px 10px 6px 26px;border-radius:7px;position:relative}#tablo li::before{content:"";position:absolute;left:8px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--r)}#tablo b{font-weight:600}#tablo span{font-variant-numeric:tabular-nums}#tablo li>span{text-align:right}#tablo small{grid-column:1/-1;font-size:14px;color:var(--soft)}#tablo .par{background:var(--fill)}
 .yuk{--r:#e2541b}.tepki{--r:#7a4fd0}.cekme{--r:#1f6fe0}.basi{--r:#d1264f}
 #alt{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 16px 8px}#alt svg{display:block;max-width:100%}#alt text{font-size:13px;font-weight:500;fill:var(--ink)}#alt p{font-size:14px;color:var(--soft)}#alt input{width:100%;margin:2px 0 0;display:block}.dV{fill:#7a4fd055;stroke:#7a4fd0}.dM{fill:#e2541b4d;stroke:#e2541b}.dN{fill:#1f6fe04d;stroke:#1f6fe0}.eks{stroke:var(--soft)}.kes{stroke:var(--ink);stroke-width:2}
@@ -47,18 +53,18 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;padding:24px;background
 <h1>Statik Atölyesi</h1>
 <select id="sahne" aria-label="Soru seç"></select>
 <span class="bos"></span>
-<button id="kurapp" type="button" hidden>Uygulama olarak kur</button>
 <button id="ekle" type="button">Soru ekle</button>
 </header>
 <main>
 <section id="sol"><div class="ust"><h2 id="baslik"></h2><button id="basaal" type="button" hidden>Başa al</button><button id="diy" type="button" aria-pressed="false" hidden>Moment diyagramı</button><button id="onden" type="button" aria-pressed="false">Önden bak</button></div>
-<div id="sis" class="sahne"><div id="uyari" role="status" hidden></div><p id="ipucu"><i></i>Kuvveti ucundan tut, çek</p></div></section>
+<div id="sis" class="sahne"><div id="uyari" role="status" hidden></div><p id="ipucu"><i></i>Kuvveti ucundan tut, çek. Altı noktalı sayıya tıkla, değiştir.</p></div></section>
 <section id="sag"><div class="ust"><h2>Serbest cisim</h2><div id="cipler" role="group" aria-label="Ayrılan parça"></div></div>
-<div id="sc" class="sahne"></div></section>
+<div id="sc" class="sahne"><div id="kurulum"><p id="durum" role="status"></p><ol id="adimlar" aria-label="Kurulan parçalar"></ol></div></div></section>
 <div id="solalt" class="taban"><div id="bilgi"></div></div>
 <div id="sagalt" class="taban"><ul id="tablo" aria-label="Bu parçaya etkiyen kuvvetler"></ul></div>
 <div id="alt" hidden></div>
 </main>
+<form id="degistir" hidden><label id="neyi" for="yeni"></label><div><input id="yeni" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span id="birim"></span></div><p id="olmadi" role="alert"></p></form>
 <dialog id="kutu" aria-label="Soru ekle"><div>
 <h2>Kendi sorunu ekle</h2>
 <p>Claude’a sorunun fotoğrafını gönder ve “bu soruyu modelle” de. Statik Atölyesi skill’i kuruluysa sahne burada kendiliğinden açılır.</p>
@@ -4264,13 +4270,13 @@ three/build/three.module.js:
       free.delete(bj);
       r2++;
     }
-    const x = Array(m).fill(0), tek = Array(m).fill(false);
+    const x = Array(m).fill(0), tek2 = Array(m).fill(false);
     piv.forEach((j, i) => {
       x[j] = A[i][m];
-      tek[j] = [...free].every((k) => Math.abs(A[i][k]) < 1e-7);
+      tek2[j] = [...free].every((k) => Math.abs(A[i][k]) < 1e-7);
     });
     const artik = Math.max(0, ...A.slice(r2).map((a) => Math.abs(a[m])));
-    return { x, tek, rank: r2, artik };
+    return { x, tek: tek2, rank: r2, artik };
   }
   function cozSabit(s2, vals2) {
     const sys = kur(s2, vals2), { unknowns: U, knowns: K, P } = sys, m = U.length;
@@ -4281,11 +4287,11 @@ three/build/three.module.js:
       rows.push(U.map((u) => sum(u.parts) * k * (u.comp[0].toLowerCase() === "m" ? boy2 : 1)));
       rhs.push(-K.reduce((a, l) => a + sum(l.parts), 0) * k);
     }
-    const { x, tek, rank, artik } = indirge(rows, rhs, m);
+    const { x, tek: tek2, rank, artik } = indirge(rows, rhs, m);
     U.forEach((u, i) => {
       u.value = x[i] * (u.comp[0].toLowerCase() === "m" ? boy2 : 1);
       if (Math.abs(u.value) < 1e-10) u.value = 0;
-      u.tek = tek[i];
+      u.tek = tek2[i];
     });
     const olcek = Math.max(1e-9, ...rhs.map(Math.abs));
     return { ...sys, rank, denklem: rows.length, dengede: artik <= olcek * 1e-7, artik, vals: vals2 };
@@ -4530,7 +4536,7 @@ three/build/three.module.js:
       if (!mats.has(k2)) mats.set(k2, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...flat ? { depthTest: false } : { roughness: 0.62, metalness: 0.08 } }));
       return mats.get(k2);
     };
-    let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1;
+    let S, R, ctr = V(), k = 1, sira3 = [0, 1, 2], labels = [], tutamak = [], solgun = 1, altY = 0, gen = 6, yuk = 4, sahip = null, sira = 1, vurgu = false;
     const m3 = (a) => V(a[sira3[0]], a[sira3[1]], a[sira3[2]]);
     const geri = (v) => {
       const o = [];
@@ -4545,7 +4551,7 @@ three/build/three.module.js:
     const pt = (p) => typeof p === "string" ? R.P[p] : [num(p[0] ?? 0), num(p[1] ?? 0), num(p[2] ?? 0)];
     const renk = (c, d) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : RENK[c] ?? RENK[d];
     function mesh(g, ge, c, p, flat) {
-      const m = new T.Mesh(ge, mat(c, solgun, flat));
+      const m = new T.Mesh(ge, mat(vurgu ? OK.yuk : c, solgun, flat));
       m.position.copy(p);
       m.userData.b = sahip;
       if (flat) m.renderOrder = sira++;
@@ -4590,6 +4596,21 @@ three/build/three.module.js:
       }
       overlay.append(e);
       labels.push({ p, e, on: on2, dx, dy, yon, sabit: cls.includes("halka") });
+      return e;
+    }
+    function yazilir(e, tip, id) {
+      if (!olay2.duzenle) return;
+      e.classList.add("duz");
+      e.title = "Değeri değiştir";
+      e.tabIndex = 0;
+      e.setAttribute("role", "button");
+      e.onclick = () => olay2.duzenle({ tip, id }, e);
+      e.onkeydown = (q) => {
+        if (q.key === "Enter" || q.key === " ") {
+          q.preventDefault();
+          e.onclick();
+        }
+      };
     }
     function sekil(g, q, ana) {
       const w = q.w !== void 0 ? num(q.w) * k : void 0, r2 = q.r !== void 0 ? num(q.r) * k : void 0, c = renk(q.c, ana);
@@ -4748,6 +4769,7 @@ three/build/three.module.js:
       const o = sekilNoktalari(Object.keys(S.bodies));
       for (const b of Object.keys(S.bodies)) o.push(...temaslar(b));
       for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p));
+      if (S.taslak) o.push(...Object.values(R.P));
       return o;
     }
     const kapsa = (ps) => {
@@ -4755,7 +4777,7 @@ three/build/three.module.js:
       ps.forEach((p) => b.expandByPoint(m3(p)));
       return { c: b.getCenter(V()), z: b.getSize(V()) };
     };
-    function cerceve(s2, r2, iso) {
+    function cerceve(s2, r2, iso, acikalsin) {
       S = s2;
       R = r2;
       sira3 = s2.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s2.up ?? "z"] : [0, 1, 2];
@@ -4773,7 +4795,7 @@ three/build/three.module.js:
       }
       gen = Math.max(5.6, Math.max(z.x, z.z * 0.9) + 3.3);
       yuk = Math.max(4.8, z.y + 4);
-      ortala();
+      acikalsin ? boyutla() : ortala();
     }
     function ciz2(s2, r2, d) {
       S = s2;
@@ -4800,28 +4822,38 @@ three/build/three.module.js:
         solgun = d.iso ? icinde(b) ? 1 : IZ : !d.secili || d.secili.has(b) ? 1 : SOLUK;
         sahip = b;
         const sh = cismi(s2, b).shape;
-        if (sh?.length) for (const q of sh) sekil(world, q, "steel");
-        else if (cismi(s2, b).type === "rigid") varsayilanSekil(world, b);
-        else {
+        if (sh?.length) sh.forEach((q, i) => {
+          vurgu = d.yeni?.k === "b:" + b && i === sh.length - 1;
+          sekil(world, q, "steel");
+        });
+        else if (cismi(s2, b).type === "rigid") {
+          vurgu = d.yeni?.k === "b:" + b;
+          varsayilanSekil(world, b);
+        } else {
           const p = temaslar(b)[0];
           if (p) mil(world, pos(p).add(V(0, 0, -0.13)), pos(p).add(V(0, 0, 0.13)), 0.13, RENK.navy);
         }
+        vurgu = false;
       }
       sahip = null;
       for (const c of s2.connections) {
         const v = r2.scope[c.id + ".T"], rk = v !== void 0 && !c.spring && s2.connections.length > 1 && !d.iso ? Math.abs(v) < 1e-6 * enb ? OK.notr : v > 0 ? OK.cekme : OK.basi : void 0;
         solgun = d.iso ? c.a && c.b && c.b !== "ground" && icinde(c.a) && icinde(c.b) ? 1 : IZ : 1;
+        vurgu = d.yeni?.k === "c:" + c.id;
         baglanti(c, rk);
+        vurgu = false;
       }
       solgun = d.iso ? IZ : 1;
       for (const q of s2.scenery ?? []) sekil(world, q, "concrete");
       solgun = 1;
+      if (s2.taslak) for (const p of Object.values(r2.P)) top_(world, pos(p), 0.06, OK.notr);
       const on2 = V(0, 0, s2.dim === 2 ? 0.3 : 0);
       for (const o of d.oklar ?? []) {
         const L = Math.min(ENUZUN, TABAN + o.boy), f = m3(o.F), p = pos(o.p).add(on2), e = ok(p, f, L, OK[o.tur], o.uc);
         const n = f.clone().normalize(), out = o.uc ? n.clone().negate() : n;
         const h2 = o.uc ? e : e.clone().addScaledVector(n, 0.2);
-        tag(o.tut ? h2.clone().addScaledVector(out, 0.15) : e, o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key, out);
+        const et = tag(o.tut ? h2.clone().addScaledVector(out, 0.15) : e, o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key, out);
+        if (o.tut) yazilir(et, "yuk", o.key);
         if (o.tut) {
           top_(world, h2, 0.15, OK.yuk, true);
           top_(world, h2.clone().add(V(0, 0, 0.1)), 0.07, 16777215, true);
@@ -4841,14 +4873,18 @@ three/build/three.module.js:
         }
         for (let i = 1; i < uc.length; i++) mil(world, uc[i - 1], uc[i], 0.02, OK.yuk, "cyl", true);
         const son = Math.abs(q.b) >= Math.abs(q.a), e = son ? uc.at(-1) : uc[0], kok = (son ? b : a).clone().add(z).addScaledVector(u, -0.12);
-        tag(e, q.ad, "kuv", 3, 0, -20, OK.yuk, q.key);
+        const et = tag(e, q.ad, "kuv", 3, 0, -20, OK.yuk, q.key);
+        if (q.tut) yazilir(et, "yuk", q.key);
         if (q.tut) {
           top_(world, e, 0.15, OK.yuk, true);
           top_(world, e.clone().add(V(0, 0, 0.1)), 0.07, 16777215, true);
           tutamak.push({ tip: "yayili", id: q.key, o: kok, e, dir: u.clone().negate() });
         }
       }
-      for (const o of d.momentler ?? []) tag(donme(pos(o.p).add(on2), m3(o.ax), o.isaret, OK[o.tur]), o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key);
+      for (const o of d.momentler ?? []) {
+        const et = tag(donme(pos(o.p).add(on2), m3(o.ax), o.isaret, OK[o.tur]), o.ad, "kuv", 3, 0, 0, OK[o.tur], o.key);
+        if (o.tut) yazilir(et, "yuk", o.key);
+      }
       for (const h2 of d.halkalar ?? []) tag(pos(h2.p).add(on2), "", "halka", 9, 0, 0, OK[h2.tur], h2.key);
       const kul = /* @__PURE__ */ new Set();
       for (const c of s2.connections) for (const p of [c.at, c.from, c.to]) if (typeof p === "string") kul.add(p);
@@ -4856,23 +4892,25 @@ three/build/three.module.js:
       const tem = d.iso && [...d.iso].flatMap(temaslar);
       for (const n of s2.labels ?? [...kul].filter((n2) => /^\p{Lu}'?$/u.test(n2))) if (r2.P[n] && (!d.iso || tem.some((p) => len(sub(p, r2.P[n])) < 1e-9))) tag(pos(r2.P[n]).add(V(0, 0, 0.2)), n, "nok", 2, -16, 18);
       if (!d.iso) {
-        for (const o of s2.dims ?? []) {
+        for (const [i, o] of (s2.dims ?? []).entries()) {
           const A = pt(o.from), B = pt(o.to), of = o.offset ?? [0, 0, 0], f = m3([of[0], of[1], of[2] ?? 0]), a = pos(A).add(f), b = pos(B).add(f), u = b.clone().sub(a).normalize(), t = Math.abs(u.y) > 0.7 ? V(0.12, 0, 0) : V(0, 0.12, 0);
           if (a.distanceTo(b) < 0.05) continue;
           mil(world, a, b, 0.011, OK.notr);
           for (const p of [a, b]) mil(world, p.clone().sub(t), p.clone().add(t), 0.011, OK.notr);
-          tag(a.clone().lerp(b, 0.5), o.text ?? len(sub(B, A)).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " " + (s2.units?.length ?? "m"), "olc", 1);
+          const et = tag(a.clone().lerp(b, 0.5), o.text ?? len(sub(B, A)).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " " + (s2.units?.length ?? "m"), "olc", 1);
+          if (d.duz?.olcu.has(i)) yazilir(et, "olcu", i);
         }
       }
-      for (const o of s2.angles ?? []) {
+      for (const [i, o] of (s2.angles ?? []).entries()) {
         const at = pt(o.at);
         if (d.iso && !tem.some((p) => len(sub(p, at)) < 1e-9)) continue;
         const yon = (x) => typeof x === "string" ? sub(r2.P[x], at) : pt(x), a = m3(yon(o.from)).normalize(), b = m3(yon(o.to)).normalize(), t = a.angleTo(b);
         if (t < 0.02) continue;
-        const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, 0.16)), P = (i) => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i)).multiplyScalar(0.75).add(kk);
-        for (let i = 0; i < 14; i++) mil(world, P(i / 14), P((i + 1) / 14), 0.015, OK.notr, "cyl", true);
+        const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, 0.16)), P = (i2) => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i2)).multiplyScalar(0.75).add(kk);
+        for (let i2 = 0; i2 < 14; i2++) mil(world, P(i2 / 14), P((i2 + 1) / 14), 0.015, OK.notr, "cyl", true);
         mil(world, kk, kk.clone().add(a), 0.01, OK.notr, "cyl", true);
-        tag(P(0.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "°", "olc", 1);
+        const et = tag(P(0.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "°", "olc", 1);
+        if (d.duz?.aci.has(i)) yazilir(et, "aci", i);
       }
       if (d.kesit) {
         const m = mesh(world, geo.box, OK.cekme, pos(d.kesit.p), true);
@@ -4920,7 +4958,7 @@ three/build/three.module.js:
     function render() {
       if (!S) return;
       ren.render(scene, cam);
-      const w = host.clientWidth, h2 = host.clientHeight, put = [], yer = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
+      const w = host.clientWidth, h2 = host.clientHeight, put = [], yer2 = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
       for (const l of [...labels].sort((a, b) => b.on - a.on)) {
         const q = l.p.clone().project(cam);
         let x = (1 + q.x) * w / 2 + l.dx, y2 = (1 - q.y) * h2 / 2 + l.dy;
@@ -4937,7 +4975,7 @@ three/build/three.module.js:
             y2 -= y3.y / n * (b + 5);
           } else y2 -= b + 8;
         }
-        l.e.hidden = !yer.some(([ox, oy]) => {
+        l.e.hidden = !yer2.some(([ox, oy]) => {
           const X = Math.max(a + 4, Math.min(w - a - 4, x + ox)), Y = Math.max(b + 4, Math.min(h2 - b - 4, y2 + oy));
           if (put.some((r2) => Math.abs(r2.X - X) < r2.a + a && Math.abs(r2.Y - Y) < r2.b + b)) return false;
           put.push({ X, Y, a, b });
@@ -4946,6 +4984,13 @@ three/build/three.module.js:
         });
       }
     }
+    const temizle = () => {
+      world.clear();
+      overlay.replaceChildren();
+      labels = [];
+      tutamak = [];
+      ren.render(scene, cam);
+    };
     const isaretle2 = (key) => {
       for (const e of overlay.children) e.classList.toggle("par", !!key && e.dataset.key === key);
     };
@@ -5048,13 +5093,13 @@ three/build/three.module.js:
     host.addEventListener("pointerup", birak, true);
     host.addEventListener("pointercancel", birak, true);
     new ResizeObserver(boyutla).observe(host);
-    return { ciz: ciz2, cerceve, ortala, esle, isaretle: isaretle2, tutamaklar: () => tutamak.map((t) => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) };
+    return { ciz: ciz2, cerceve, temizle, ortala, esle, isaretle: isaretle2, tutamaklar: () => tutamak.map((t) => ({ tip: t.tip, id: t.id, xy: ekran(t.e) })) };
   }
 
   // src/eski.mjs
   function eskidenCevir(o, ornek) {
     const kop = (id) => structuredClone(ornek.find((e) => e.id === id));
-    const koy = (s2, v) => {
+    const koy2 = (s2, v) => {
       for (const [k, x] of Object.entries(v)) {
         const p = s2.params[k];
         if (typeof p === "object") {
@@ -5072,7 +5117,7 @@ three/build/three.module.js:
       s2.title = o.title ?? s2.title;
       return s2;
     };
-    if (o.type === "spring") return bas(koy(kop("yayli-lamba"), { m: o.mass, a: o.angle, k: o.k, L0: o.rest, D: o.span }));
+    if (o.type === "spring") return bas(koy2(kop("yayli-lamba"), { m: o.mass, a: o.angle, k: o.k, L0: o.rest, D: o.span }));
     if (o.type === "pair") return { id: "eski-pair", title: o.title ?? "Asılı yük", dim: 2, params: { m: { label: "Kütle", unit: "kg", value: o.mass, min: 1, max: Math.max(500, o.mass), step: 1 }, a: { label: "Sol açı", unit: "°", value: o.left, min: 0, max: 80, step: 1 }, b: { label: "Sağ açı", unit: "°", value: o.right, min: 5, max: 80, step: 1 } }, points: { A: [0, 0], D: ["-2*cos(a)", "2*sin(a)"], B: ["2.5*cos(b)", "2.5*sin(b)"] }, bodies: { A: { type: "particle", label: "A düğümü", shape: [{ tube: ["A", [0, -0.6]], r: 0.012 }, { box: [0, -0.85], size: [0.7, 0.5, 0.5], c: "orange" }] } }, connections: [{ id: "AD", type: "cable", from: "A", to: "D", a: "A" }, { id: "AB", type: "cable", from: "A", to: "B", a: "A" }], loads: [{ id: "W", name: "Ağırlık", label: "W", body: "A", at: "A", force: [0, "-m*g"] }], ask: [{ name: "T_AB", of: "AB", comp: "T" }, { name: "T_AD", of: "AD", comp: "T" }], angles: [{ at: "A", from: [-1, 0], to: "D" }, { at: "A", from: [1, 0], to: "B" }] };
     if (o.type === "chain") return { id: "eski-chain", title: o.title ?? "Bağlı iki yük", dim: 2, params: { W: { label: "A yükü", unit: "N", value: o.weight, min: 1, max: Math.max(150, o.weight), step: 1 }, l: { label: "Sol açı", unit: "°", value: o.left, min: 5, max: 80, step: 1 }, m: { label: "Ara açı", unit: "°", value: o.middle, min: 5, max: 80, step: 1 }, r: { label: "Sağ açı", unit: "°", value: o.right, min: 5, max: 85, step: 1 } }, points: { C: [0, 0], D: ["-2*cos(l)", "2*sin(l)"], E: ["1.7*cos(m)", "1.7*sin(m)"], G: ["1.7*cos(m)+1.5*cos(r)", "1.7*sin(m)+1.5*sin(r)"] }, bodies: { E: { type: "particle", label: "E düğümü", shape: [{ tube: ["E", ["1.7*cos(m)", "1.7*sin(m)-0.5"]], r: 0.012 }, { ball: ["1.7*cos(m)", "1.7*sin(m)-0.65"], r: 0.17, c: "orange" }] }, C: { type: "particle", label: "C düğümü", shape: [{ tube: ["C", [0, -0.5]], r: 0.012 }, { ball: [0, -0.68], r: 0.2, c: "orange" }] } }, connections: [{ id: "CD", type: "cable", from: "C", to: "D", a: "C" }, { id: "CE", type: "cable", from: "C", to: "E", a: "C", b: "E" }, { id: "EG", type: "cable", from: "E", to: "G", a: "E" }, { id: "W_B", type: "force", at: "C", a: "C", dir: [0, -1], name: "Aranan B yükü", label: "W_B" }], loads: [{ id: "W_A", name: "A yükü", label: "W_A", body: "E", at: "E", force: [0, "-W"] }], ask: [{ name: "W_B", of: "W_B", comp: "F" }, { name: "T_CE", of: "CE", comp: "T" }, { name: "T_CD", of: "CD", comp: "T" }, { name: "T_EG", of: "EG", comp: "T" }] };
     if (o.type === "beam") {
@@ -5098,6 +5143,48 @@ three/build/three.module.js:
 
   // src/hafiza.mjs
   var nesne = (x) => x && typeof x === "object" && !Array.isArray(x);
+  function kat(x, y2, yol) {
+    if (yol === "params") {
+      const o = { ...x };
+      for (const [k, v] of Object.entries(y2)) {
+        if (v === null) {
+          delete o[k];
+          continue;
+        }
+        const p = nesne(o[k]) ? { ...o[k], ...nesne(v) ? v : { value: v } } : v;
+        if (nesne(p) && p.min !== void 0) {
+          p.min = Math.min(p.min, p.value);
+          p.max = Math.max(p.max, p.value);
+        }
+        o[k] = p;
+      }
+      return o;
+    }
+    if (nesne(x) && nesne(y2)) {
+      const o = { ...x };
+      for (const [k, v] of Object.entries(y2)) if (v === null) delete o[k];
+      else o[k] = kat(x[k], v, yol ? yol + "." + k : k);
+      return o;
+    }
+    const an = { connections: "id", loads: "id", ask: "name" }[yol];
+    if (an && Array.isArray(x) && Array.isArray(y2)) {
+      const o = x.map((e) => structuredClone(e));
+      for (const e of y2) {
+        const i = o.findIndex((q) => q[an] === e[an]);
+        if (e.sil) {
+          if (i >= 0) o.splice(i, 1);
+        } else if (i >= 0) o[i] = "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
+        else o.push(e);
+      }
+      return o;
+    }
+    return structuredClone(y2);
+  }
+  function topla(bolumler) {
+    let s2 = {};
+    for (const { sira, son, ...b } of [...bolumler].sort((a, b2) => a.sira - b2.sira)) s2 = kat(s2, b, "");
+    return s2;
+  }
   function parcalariAc(s2) {
     if (!JSON.stringify(s2).includes('"part"')) return s2;
     const ac2 = (liste2) => liste2.flatMap((q2) => {
@@ -5125,6 +5212,223 @@ three/build/three.module.js:
     return q;
   }
 
+  // src/taslak.mjs
+  var dizi = (x) => Array.isArray(x) ? x : [];
+  var dener = (f) => {
+    try {
+      return f();
+    } catch {
+      return void 0;
+    }
+  };
+  function taslak(ham) {
+    const dim = ham.dim === 3 ? 3 : 2, up = ["x", "y", "z"].includes(ham.up) ? ham.up : void 0;
+    const vals2 = dener(() => varsayilan(ham)) ?? {};
+    for (const [k, p] of Object.entries(ham.solve?.params ?? {})) vals2[k] = dener(() => hesapla(p.guess ?? p, vals2)) ?? 1;
+    const bos = { dim, up, units: ham.units, points: {}, bodies: {}, connections: [], loads: [] };
+    const tamam = (q) => {
+      const r3 = kur(q, vals2), sayi3 = (x) => {
+        if (!x.every(Number.isFinite)) throw Error("sayı değil");
+      };
+      Object.values(r3.P).forEach(sayi3);
+      for (const u of [...r3.unknowns, ...r3.knowns]) for (const t of u.parts) for (const v of [t.r, t.F, t.M]) if (v) sayi3(v);
+      return r3;
+    };
+    for (const [k, p] of Object.entries(ham.points ?? {})) if (Array.isArray(p) && dener(() => tamam({ ...bos, points: { [k]: p } }))) bos.points[k] = p;
+    if (!Object.keys(bos.points).length) return null;
+    const P = tamam(bos).P, sc2 = kapsam(bos, { sc: { g: 9.81, ...vals2 }, P, unknowns: [] });
+    const sayi2 = (x) => {
+      if (!Number.isFinite(hesapla(x, sc2))) throw Error("sayı değil");
+    };
+    const nokta = (p) => {
+      if (typeof p === "string") {
+        if (!Object.hasOwn(P, p)) throw Error("nokta yok");
+      } else p.forEach(sayi2);
+    };
+    const sekil = (q) => {
+      for (const a of ["bar", "cyl", "tube", "cone", "plate"]) if (q[a]) {
+        if (q[a].length < (a === "plate" ? 3 : 2)) throw Error("eksik");
+        q[a].forEach(nokta);
+      }
+      for (const a of ["ball", "disk", "box", "axis"]) if (q[a]) nokta(q[a]);
+      for (const a of ["r", "w", "turn"]) if (q[a] !== void 0) sayi2(q[a]);
+      if (q.box) q.size.forEach(sayi2);
+      return true;
+    };
+    const ac2 = (q) => (dener(() => parcalariAc({ dim, up, parts: ham.parts, scenery: [q] }).scenery) ?? []).filter((e) => dener(() => sekil(e)));
+    const s2 = { ...bos, taslak: true, scenery: dizi(ham.scenery).flatMap(ac2) }, ogeler = Object.keys(P).length ? [{ k: "n" }] : [];
+    if (s2.scenery.length) ogeler.push({ k: "z" });
+    for (const [k, b] of Object.entries(ham.bodies ?? {})) {
+      const c = dener(() => cismi(ham, k));
+      if (!["rigid", "particle"].includes(c?.type)) continue;
+      const sh = dizi(c.shape).flatMap(ac2);
+      s2.bodies[k] = { ...c, shape: sh };
+      ogeler.push({ k: "b:" + k, tur: "cisim", ad: c.type === "particle" ? null : cisimAdi(ham, k), cisim: k, n: 1 }, ...sh.slice(1).map((_, i) => ({ k: "b:" + k, cisim: k, n: i + 2 })));
+    }
+    for (const c of dizi(ham.connections)) if (dener(() => denetle({ ...s2, connections: [c], loads: [] }) && tamam({ ...s2, connections: [c], loads: [] }))) {
+      s2.connections.push(c);
+      ogeler.push({ k: "c:" + c.id, tur: ["link", "cable", "rope"].includes(c.type) ? "cekme" : "tepki", ad: ad(c) });
+    }
+    dizi(ham.loads).forEach((l, i) => {
+      const id = l?.id ?? "yuk" + (i + 1), q = { ...l, id };
+      if (dener(() => Object.hasOwn(s2.bodies, l.body) && tamam({ ...s2, connections: [], loads: [q] }))) {
+        s2.loads.push(q);
+        ogeler.push({ k: "l:" + id, tur: "yuk", ad: l.name ?? yukEtiketi(q) });
+      }
+    });
+    s2.dims = dizi(ham.dims).filter((d) => dener(() => {
+      nokta(d.from);
+      nokta(d.to);
+      dizi(d.offset).forEach(sayi2);
+      return true;
+    }));
+    s2.angles = dizi(ham.angles).filter((d) => dener(() => {
+      nokta(d.at);
+      nokta(d.from);
+      nokta(d.to);
+      return true;
+    }));
+    if (s2.dims.length + s2.angles.length) ogeler.push({ k: "o" });
+    s2.labels = dizi(ham.labels).length ? ham.labels.filter((n) => Object.hasOwn(P, n)) : Object.keys(P).filter((n) => /^\p{Lu}'?$/u.test(n));
+    const r2 = tamam(s2);
+    r2.unknowns.forEach((u) => {
+      u.value = 0;
+    });
+    r2.vals = vals2;
+    r2.scope = sc2;
+    r2.cevap = [];
+    r2.uyari = [];
+    return { s: s2, r: r2, ogeler };
+  }
+  function buKadar({ s: s2, r: r2 }, ogeler) {
+    const K = new Set(ogeler.map((o) => o.k)), n = {};
+    for (const o of ogeler) if (o.cisim) n[o.cisim] = o.n;
+    const q = {
+      ...s2,
+      scenery: K.has("z") ? s2.scenery : [],
+      dims: K.has("o") ? s2.dims : [],
+      angles: K.has("o") ? s2.angles : [],
+      bodies: Object.fromEntries(Object.entries(s2.bodies).filter(([k]) => k in n).map(([k, b]) => [k, { ...b, shape: b.shape.slice(0, n[k]) }])),
+      connections: s2.connections.filter((c) => K.has("c:" + c.id)),
+      loads: s2.loads.filter((l) => K.has("l:" + l.id))
+    };
+    return { s: q, r: { ...r2, unknowns: r2.unknowns.filter((u) => K.has("c:" + u.con.id)), knowns: r2.knowns.filter((l) => K.has("l:" + l.id)) } };
+  }
+  var enBuyuk = (r2) => Math.max(1e-9, ...r2.knowns.filter((l) => !l.spread).map((l) => l.parts[0].F ? len(l.parts[0].F) : 0));
+
+  // src/deger.mjs
+  function sayiOku(metin, birim = "") {
+    let t = String(metin).trim().replace(/−/g, "-");
+    if (birim && t.toLowerCase().endsWith(birim.toLowerCase())) t = t.slice(0, -birim.length).trim();
+    if (t.includes(",")) t = t.replace(/\.(?=\d{3}(\D|$))/g, "").replace(/,/g, ".");
+    else if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.replace(/\./g, "");
+    let x;
+    try {
+      x = hesapla(t, { g: G });
+    } catch {
+    }
+    if (!t || !Number.isFinite(x)) throw Error("Buraya bir sayı yaz.");
+    return x;
+  }
+  var yazilacak = (x) => String(+x.toPrecision(7)).replace(".", ",");
+  var nokta3 = (p, sc2) => [0, 1, 2].map((i) => hesapla(p[i] ?? 0, sc2));
+  var noktalar = (s2, vals2) => Object.fromEntries(Object.entries(s2.points).map(([k, p]) => [k, nokta3(p, { g: G, ...vals2 })]));
+  var yer = (s2, vals2) => {
+    const P = noktalar(s2, vals2), sc2 = { g: G, ...vals2 };
+    for (const k in P) "xyz".split("").forEach((a, i) => {
+      sc2[k + "." + a] = P[k][i];
+    });
+    return (p) => typeof p === "string" ? P[p] : nokta3(p, sc2);
+  };
+  var olcuBoyu = (s2, vals2, d) => {
+    const y2 = yer(s2, vals2);
+    return len(sub(y2(d.to), y2(d.from)));
+  };
+  function aciDegeri(s2, vals2, o) {
+    const y2 = yer(s2, vals2), at = y2(o.at), yon = (x) => typeof x === "string" ? sub(y2(x), at) : y2(x), a = yon(o.from), b = yon(o.to);
+    return Math.acos(Math.max(-1, Math.min(1, dot(a, b) / len(a) / len(b)))) * 180 / Math.PI;
+  }
+  function belirleyen(s2, vals2, f) {
+    const f0 = f(vals2), oynar = (k) => {
+      const h2 = 1e-4 * Math.max(1, Math.abs(vals2[k]));
+      try {
+        return Math.abs(f({ ...vals2, [k]: vals2[k] + h2 }) - f0) > 1e-9;
+      } catch {
+        return false;
+      }
+    };
+    if (Object.keys(s2.solve?.params ?? {}).some(oynar)) return false;
+    const A = Object.keys(s2.params ?? {}).filter(oynar), ayni = A.filter((k) => Math.abs(vals2[k] - f0) < 1e-6 * Math.max(1, f0));
+    return ayni.length === 1 ? ayni[0] : A.length === 1 ? A[0] : null;
+  }
+  function parametreBul(vals2, k, f, hedef2) {
+    const g = (x) => f({ ...vals2, [k]: x }) - hedef2, tol = 1e-9 * Math.max(1, Math.abs(hedef2));
+    let a = vals2[k], fa = g(a), b = a + (Math.abs(a) || 1) * 1e-3, fb = g(b);
+    for (let i = 0; i < 60 && Math.abs(fb) > tol && fb !== fa; i++) {
+      const c = b - fb * (b - a) / (fb - fa);
+      a = b;
+      fa = fb;
+      b = c;
+      fb = g(b);
+    }
+    if (!(Math.abs(fb) <= tol * 100)) throw Error("Bu ölçü bu değere getirilemiyor.");
+    return +b.toPrecision(12);
+  }
+  function kaymaKur(s2, vals2, d, hedef2) {
+    const y2 = yer(s2, vals2), A = y2(d.from), B = y2(d.to), L = len(sub(B, A)), u = mul(sub(B, A), 1 / L), P = Object.values(noktalar(s2, vals2)), e = 1e-9 * Math.max(1, L);
+    const ileri = P.filter((p) => dot(sub(p, B), u) >= -e).length, geri = P.filter((p) => dot(sub(p, A), u) <= e).length;
+    return ileri <= geri ? { u, esik: dot(B, u), d: mul(u, hedef2 - L) } : { u: mul(u, -1), esik: -dot(A, u), d: mul(u, L - hedef2) };
+  }
+  var gecer = (k, p) => dot(p, k.u) >= k.esik - 1e-9 * Math.max(1, Math.abs(k.esik));
+  var kaydirNokta = (k, p) => gecer(k, p) ? add(p, k.d) : p;
+  function kaymaUygula(s2, kaymalar, vals2) {
+    for (const k of kaymalar) {
+      const y2 = yer(s2, vals2), P = Object.values(noktalar(s2, vals2)), sayisal = (p) => Array.isArray(p) && !p.some((x) => degiskenler(x).some((q) => q.includes(".")));
+      const ek = (p) => {
+        const n = k.d[2] ? 3 : p.length;
+        return Array.from({ length: n }, (_, i) => k.d[i] ? `(${p[i] ?? 0})+(${k.d[i]})` : p[i] ?? 0);
+      };
+      const f = (p) => sayisal(p) && gecer(k, y2(p)) ? ek(p) : p;
+      const yakin = (v) => P.reduce((a, q) => len(sub(q, v)) < len(sub(a, v)) - 1e-12 ? q : a), oynar = (v) => gecer(k, yakin(v)), g = (p) => sayisal(p) && oynar(y2(p)) ? ek(p) : p;
+      const sekil = (q) => {
+        const o = { ...q };
+        for (const a of ["bar", "cyl", "tube", "cone", "plate"]) if (q[a]) o[a] = q[a].map(g);
+        for (const a of ["ball", "disk"]) if (q[a]) o[a] = g(q[a]);
+        if (q.box && sayisal(q.box) && !q.turn) {
+          const c = y2(q.box), z = nokta3(q.size, { g: G, ...vals2 }), [a, b] = [-1, 1].map((t) => {
+            const v = c.map((x, i) => x + t * z[i] / 2);
+            return oynar(v) ? add(v, k.d) : v;
+          });
+          o.box = c.map((_, i) => (a[i] + b[i]) / 2);
+          o.size = q.size.map((x, i) => Math.abs(b[i] - a[i] - z[i]) < 1e-12 ? x : Math.max(z[i] * 0.05, b[i] - a[i]));
+        } else if (q.box) o.box = g(q.box);
+        return o;
+      };
+      const alan = (q, ...ad2) => {
+        const o = { ...q };
+        for (const a of ad2) if (Array.isArray(q[a])) o[a] = f(q[a]);
+        return o;
+      };
+      s2 = {
+        ...s2,
+        points: Object.fromEntries(Object.entries(s2.points).map(([n, p]) => [n, f(p)])),
+        bodies: Object.fromEntries(Object.entries(s2.bodies).map(([n, b]) => [n, b?.shape ? { ...b, shape: b.shape.map(sekil) } : b])),
+        connections: s2.connections.map((c) => {
+          const o = alan(c, "at", "from", "to");
+          if (c.route) o.route = c.route.map(f);
+          if (c.pulls) o.pulls = c.pulls.map((p) => alan(p, "at", "toward"));
+          return o;
+        }),
+        loads: (s2.loads ?? []).map((l) => alan(l, "at", "from", "to")),
+        scenery: s2.scenery?.map(sekil),
+        dims: s2.dims?.map((d) => alan(d, "from", "to")),
+        angles: s2.angles?.map((a) => alan(a, "at")),
+        diagrams: s2.diagrams?.map((d) => alan(d, "from", "to"))
+      };
+    }
+    return s2;
+  }
+
   // sanal:ornekler
   var ornekler_default = [{ "v": 1, "id": "yayli-lamba", "title": "Yaylı lamba", "dim": 2, "units": { "force": "N", "length": "m" }, "question": "6 kg'lık lamba, eğik AC kablosu ve yatay AB yayı ile dengede duruyor. Yayın sabiti 250 N/m, gerilmemiş boyu 0,40 m. Duvarlar arası 1,80 m ise AC kablosu ne kadar uzun olmalı?", "given": ["m = 6 kg", "AC kablosu yatayla 35°", "k = 250 N/m, doğal boy 0,40 m", "Duvar aralığı 1,80 m"], "assumptions": ["AB yayı tam yatay", "Kabloların ve yayın ağırlığı yok"], "params": { "m": { "label": "Lambanın kütlesi", "unit": "kg", "value": 6, "min": 1, "max": 12, "step": 0.5 }, "a": { "label": "AC açısı", "unit": "°", "value": 35, "min": 20, "max": 70, "step": 1 }, "k": { "label": "Yay sabiti", "unit": "N/m", "value": 250, "min": 150, "max": 800, "step": 10 }, "L0": 0.4, "D": 1.8 }, "solve": { "params": { "d": { "guess": 0.9, "min": 0.05, "label": "A'nın duvara uzaklığı", "message": "Yay duvara kadar uzadı. Kütleyi azalt ya da yayı sertleştir." } }, "conditions": ["AB.T = k*(D-d-L0)"] }, "points": { "A": ["d", 0], "C": [0, "d*tan(a)"], "B": ["D", 0] }, "bodies": { "halka": { "type": "particle", "label": "A halkası", "shape": [{ "tube": ["A", ["d", -0.22]], "r": 8e-3, "c": "steel" }, { "cone": [["d", -0.36], ["d", -0.2]], "r": 0.16, "c": "orange" }, { "ball": ["d", -0.37], "r": 0.055, "c": "#ffe9a8" }] } }, "connections": [{ "id": "AC", "type": "cable", "from": "A", "to": "C", "a": "halka", "name": "AC kablosu", "label": "T_AC" }, { "id": "AB", "type": "link", "spring": true, "from": "A", "to": "B", "a": "halka", "name": "AB yayı", "label": "F_AB" }], "loads": [{ "id": "W", "name": "Lambanın ağırlığı", "label": "W", "body": "halka", "at": "A", "force": [0, "-m*g"] }], "ask": [{ "name": "AC kablosunun boyu", "expr": "d/cos(a)", "unit": "m" }, { "name": "T_AC", "of": "AC", "comp": "T" }, { "name": "F_AB", "of": "AB", "comp": "T" }, { "name": "Yayın uzaması", "expr": "AB.T/k", "unit": "m" }], "dims": [{ "from": [0, "d*tan(a)"], "to": ["D", "d*tan(a)"], "offset": [0, 0.45] }], "angles": [{ "at": "A", "from": [-1, 0], "to": "C" }] }, { "v": 1, "id": "balkon-kirisi", "title": "Üçgen yüklü kiriş", "dim": 2, "units": { "force": "kN", "length": "m" }, "question": "6 m'lik kirişe soldan sağa artan üçgen yük ve 2. metrede tekil bir yük etkiyor. Mesnet tepkilerini ve en büyük eğilme momentini bul.", "given": ["Kiriş boyu 6 m", "Üçgen yük: A'da 0, B'de 4 kN/m", "A'dan 2 m ötede 5 kN"], "assumptions": ["A mafsal, B makara", "Kirişin kendi ağırlığı yok"], "params": { "P": { "label": "Tekil yük", "unit": "kN", "value": 5, "min": 1, "max": 12, "step": 0.5 }, "x": { "label": "Yükün yeri", "unit": "m", "value": 2, "min": 0.5, "max": 5.5, "step": 0.25 }, "w": { "label": "B'deki yük şiddeti", "unit": "kN/m", "value": 4, "min": 0.5, "max": 8, "step": 0.25 } }, "points": { "A": [0, 0], "B": [6, 0], "C": ["x", 0] }, "bodies": { "kiris": { "type": "rigid", "label": "Kiriş", "shape": [{ "bar": ["A", "B"], "w": 0.26, "c": "wood" }] } }, "connections": [{ "id": "A", "type": "pin", "at": "A", "a": "kiris", "name": "A mafsalı" }, { "id": "B", "type": "roller", "at": "B", "a": "kiris", "normal": [0, 1], "name": "B makarası", "label": "B_y" }], "loads": [{ "id": "P", "name": "Tekil yük", "label": "P", "body": "kiris", "at": "C", "force": [0, "-P"] }, { "id": "Q", "name": "Üçgen yük", "label": "Q", "body": "kiris", "from": "A", "to": "B", "w0": 0, "w1": "w", "dir": [0, -1] }], "diagrams": [{ "body": "kiris", "from": "A", "to": "B" }], "ask": [{ "name": "B_y", "of": "B", "comp": "N" }, { "name": "A_y", "of": "A", "comp": "fy" }, { "name": "A_x", "of": "A", "comp": "fx" }], "dims": [{ "from": "A", "to": "C", "offset": [0, -1.05] }, { "from": "A", "to": "B", "offset": [0, -1.55] }] }, { "v": 1, "id": "atolye-vinci", "title": "Atölye vinci", "dim": 2, "units": { "force": "N", "length": "m" }, "question": "Hidrolik silindirli atölye vinci 150 kg'lık bir motoru taşıyor. Silindirdeki kuvveti ve C mafsalındaki tepkiyi bul.", "given": ["Motor 150 kg, C'den yatay 1,40 m uzakta", "Silindir kola C'den 0,50 m uzakta bağlı", "Silindirin alt ucu C'nin 0,90 m altında, direğin üzerinde", "Direk 1,60 m, tabana ankastre"], "assumptions": ["Kolun, direğin ve silindirin ağırlığı yok", "Silindir iki kuvvet elemanı"], "params": { "m": { "label": "Motorun kütlesi", "unit": "kg", "value": 150, "min": 20, "max": 300, "step": 5 }, "b": { "label": "Silindirin C'ye uzaklığı", "unit": "m", "value": 0.5, "min": 0.3, "max": 1, "step": 0.05 }, "L": { "label": "Kol boyu", "unit": "m", "value": 1.4, "min": 1.1, "max": 2, "step": 0.05 } }, "points": { "C": [0, 1.6], "G": ["-L", 1.6], "A": ["-b", 1.6], "B": [0, 0.7], "D": [0, 0] }, "bodies": { "kol": { "type": "rigid", "label": "Yatay kol", "shape": [{ "bar": ["G", "C"], "w": 0.09, "c": "orange" }, { "tube": ["G", ["-L", 1.18]], "r": 0.012, "c": "steel" }, { "box": ["-L", 0.98], "size": [0.46, 0.32, 0.34], "c": "navy" }, { "cyl": [["-L", 0.98, -0.24], ["-L", 0.98, 0.24]], "r": 0.09, "c": "light" }] }, "direk": { "type": "rigid", "label": "Direk", "shape": [{ "bar": ["D", "C"], "w": 0.11, "c": "orange" }] } }, "connections": [{ "id": "C", "type": "pin", "at": "C", "a": "kol", "b": "direk", "name": "C mafsalı" }, { "id": "AB", "type": "link", "look": "piston", "from": "A", "to": "B", "a": "kol", "b": "direk", "name": "AB silindiri", "label": "F_AB" }, { "id": "D", "type": "fixed", "at": "D", "a": "direk", "name": "D ankastre mesnedi" }], "loads": [{ "id": "W", "name": "Motorun ağırlığı", "label": "W", "body": "kol", "at": "G", "force": [0, "-m*g"], "hang": true }], "ask": [{ "name": "F_AB", "of": "AB", "comp": "T" }, { "name": "C mafsal kuvveti", "expr": "C.mag" }, { "name": "M_D", "of": "D", "comp": "mz", "unit": "N·m" }], "fbd": ["kol", "direk"], "dims": [{ "from": "G", "to": "C", "offset": [0, 0.6] }, { "from": "D", "to": "C", "offset": [0.7, 0] }] }, { "v": 1, "id": "kopru-kafesi", "title": "Köprü kafesi", "dim": 2, "units": { "force": "kN", "length": "m" }, "question": "Kafes köprünün alt düğümlerine iki yük asılı. BC, FC ve FE çubuklarındaki kuvvetleri bul, çekme mi bası mı olduğunu söyle.", "given": ["Her göz 3 m, yükseklik 4 m", "B'de 12 kN, C'de 18 kN"], "assumptions": ["A mafsal, D makara", "Çubuklar mafsallı ve ağırlıksız"], "params": { "P": { "label": "B'deki yük", "unit": "kN", "value": 12, "min": 0, "max": 30, "step": 1 }, "Q": { "label": "C'deki yük", "unit": "kN", "value": 18, "min": 0, "max": 30, "step": 1 }, "h": { "label": "Yükseklik", "unit": "m", "value": 4, "min": 1.5, "max": 6, "step": 0.25 } }, "points": { "A": [0, 0], "B": [3, 0], "C": [6, 0], "D": [9, 0], "F": [3, "h"], "E": [6, "h"] }, "bodies": { "A": "particle", "B": "particle", "C": "particle", "D": "particle", "E": "particle", "F": "particle" }, "connections": [{ "id": "mA", "type": "pin", "at": "A", "a": "A", "name": "A mafsalı", "label": "A" }, { "id": "mD", "type": "roller", "at": "D", "a": "D", "normal": [0, 1], "name": "D makarası", "label": "D_y" }, { "id": "AB", "type": "link", "from": "A", "to": "B", "a": "A", "b": "B" }, { "id": "BC", "type": "link", "from": "B", "to": "C", "a": "B", "b": "C" }, { "id": "CD", "type": "link", "from": "C", "to": "D", "a": "C", "b": "D" }, { "id": "AF", "type": "link", "from": "A", "to": "F", "a": "A", "b": "F" }, { "id": "BF", "type": "link", "from": "B", "to": "F", "a": "B", "b": "F" }, { "id": "FC", "type": "link", "from": "F", "to": "C", "a": "F", "b": "C" }, { "id": "FE", "type": "link", "from": "F", "to": "E", "a": "F", "b": "E" }, { "id": "CE", "type": "link", "from": "C", "to": "E", "a": "C", "b": "E" }, { "id": "DE", "type": "link", "from": "D", "to": "E", "a": "D", "b": "E" }], "loads": [{ "id": "P", "name": "B'deki yük", "label": "P", "body": "B", "at": "B", "force": [0, "-P"] }, { "id": "Q", "name": "C'deki yük", "label": "Q", "body": "C", "at": "C", "force": [0, "-Q"] }], "ask": [{ "name": "BC", "of": "BC", "comp": "T" }, { "name": "FC", "of": "FC", "comp": "T" }, { "name": "FE", "of": "FE", "comp": "T" }], "fbd": ["sol", "D"], "groups": { "sol": { "label": "Kesitin solu (A, B, F)", "bodies": ["A", "B", "F"] } }, "dims": [{ "from": "A", "to": "B", "offset": [0, -1] }, { "from": "B", "to": "C", "offset": [0, -1] }, { "from": "C", "to": "D", "offset": [0, -1] }, { "from": [9, 0], "to": [9, "h"], "offset": [1, 0] }] }, { "v": 1, "id": "anten-diregi", "title": "Anten direği", "dim": 3, "units": { "force": "N", "length": "m" }, "question": "5 m'lik anten direği tabanda küresel mafsala oturuyor, tepesinden iki kabloyla geriliyor. Rüzgâr tepeye 600 N yatay kuvvet uyguluyor. Kablo gerilmelerini ve tabandaki düşey tepkiyi bul.", "given": ["Direk 5 m, tepe noktası B", "Kablolar yere C(4, -3, 0) ve D(-4, -3, 0) noktalarında bağlı", "Rüzgâr B'ye +y yönünde 600 N"], "assumptions": ["A küresel mafsal", "Direğin ve kabloların ağırlığı yok"], "params": { "F": { "label": "Rüzgâr kuvveti", "unit": "N", "value": 600, "min": 50, "max": 1500, "step": 25 }, "h": { "label": "Direk boyu", "unit": "m", "value": 5, "min": 3, "max": 8, "step": 0.25 }, "r": { "label": "Kabloların arkaya uzaklığı", "unit": "m", "value": 3, "min": 1, "max": 6, "step": 0.25 } }, "points": { "A": [0, 0, 0], "B": [0, 0, "h"], "C": [4, "-r", 0], "D": [-4, "-r", 0] }, "bodies": { "direk": { "type": "rigid", "label": "Direk", "shape": [{ "cyl": ["A", "B"], "r": 0.09, "c": "steel" }, { "ball": "B", "r": 0.15, "c": "orange" }] } }, "connections": [{ "id": "A", "type": "pin", "at": "A", "a": "direk", "name": "A küresel mafsalı" }, { "id": "BC", "type": "cable", "from": "B", "to": "C", "a": "direk", "name": "BC kablosu", "label": "T_BC" }, { "id": "BD", "type": "cable", "from": "B", "to": "D", "a": "direk", "name": "BD kablosu", "label": "T_BD" }], "loads": [{ "id": "F", "name": "Rüzgâr kuvveti", "label": "F", "body": "direk", "at": "B", "force": [0, "F", 0] }], "ask": [{ "name": "T_BC", "of": "BC", "comp": "T" }, { "name": "T_BD", "of": "BD", "comp": "T" }, { "name": "A_z", "of": "A", "comp": "fz" }] }, { "v": 1, "id": "boyaci-iskelesi", "title": "Kendini çeken boyacı", "dim": 2, "units": { "force": "N", "length": "m" }, "question": "70 kg'lık boyacı, 10 kg'lık sepette durup tavandaki sabit makaradan geçen ipi aşağı çekerek kendini havada tutuyor. İpi ne kadar kuvvetle çekmeli, sepete ne kadar basar?", "given": ["Boyacı 70 kg", "Sepet 10 kg", "İp sepete bağlı, tavandaki makaradan geçip boyacının eline geliyor"], "assumptions": ["Makara sürtünmesiz ve ağırlıksız", "İpin iki kolu düşey"], "params": { "m": { "label": "Boyacının kütlesi", "unit": "kg", "value": 70, "min": 45, "max": 110, "step": 1 }, "s": { "label": "Sepetin kütlesi", "unit": "kg", "value": 10, "min": 2, "max": 40, "step": 1 } }, "points": { "E": [0.35, 1.35], "S": [-0.05, 0.35], "T": [0.05, 0.3], "K": [0.05, 1.1], "M": [0.15, 3], "M1": [-0.05, 3], "M2": [0.35, 3] }, "bodies": { "boyaci": { "type": "particle", "label": "Boyacı", "shape": [{ "tube": [[0.05, 0.34], [0.05, 0.75]], "r": 0.075, "c": "navy" }, { "tube": [[0.05, 0.75], [0.05, 1.2]], "r": 0.1, "c": "orange" }, { "ball": [0.05, 1.42], "r": 0.12, "c": "#e8b98f" }, { "tube": [[0.1, 1.15], [0.24, 1.08], "E"], "r": 0.035, "c": "orange" }] }, "sepet": { "type": "particle", "label": "Sepet", "shape": [{ "box": [0.05, 0.27], "size": [0.8, 0.08, 0.6], "c": "wood" }, { "tube": [[-0.05, 0.31], "S"], "r": 0.02, "c": "steel" }] }, "makara": { "type": "rigid", "label": "Tavan makarası", "shape": [{ "disk": "M", "r": 0.2, "c": "light" }] } }, "connections": [{ "id": "T", "type": "rope", "name": "İp", "label": "T", "pulls": [{ "body": "boyaci", "at": "E", "toward": "M2" }, { "body": "sepet", "at": "S", "toward": "M1" }, { "body": "makara", "at": "M1", "dir": [0, -1] }, { "body": "makara", "at": "M2", "dir": [0, -1] }], "route": ["S", "M1", [0.15, 3.2], "M2", "E"] }, { "id": "N", "type": "roller", "at": "T", "a": "boyaci", "b": "sepet", "normal": [0, 1], "name": "Ayak-sepet teması", "label": "N" }, { "id": "M", "type": "pin", "at": "M", "a": "makara", "name": "Makara mafsalı", "side": [0, -1] }], "loads": [{ "id": "W1", "name": "Boyacının ağırlığı", "label": "W_1", "body": "boyaci", "at": "K", "force": [0, "-m*g"] }, { "id": "W2", "name": "Sepetin ağırlığı", "label": "W_2", "body": "sepet", "at": "T", "force": [0, "-s*g"] }], "ask": [{ "name": "T", "of": "T", "comp": "T" }, { "name": "N", "of": "N", "comp": "N" }], "fbd": ["boyaci", "sepet"], "labels": [] }];
 
@@ -5137,6 +5441,9 @@ three/build/three.module.js:
     return e;
   }
   var y = (tag, text, props) => altYazi(h(tag, props), text);
+  var gomulu = JSON.parse($("gomulu").textContent);
+  var tek = !!gomulu || !!globalThis.claude?.use;
+  document.body.classList.toggle("tek", tek);
   var kitap = new Map(ornekler_default.map((s2) => [s2.id, s2]));
   var s;
   var cs;
@@ -5154,6 +5461,7 @@ three/build/three.module.js:
   var sis;
   var sc;
   var db;
+  var duz;
   var kuvvet = () => s.units?.force ?? "N";
   var boy = () => s.units?.length ?? "m";
   function hazirla(ham) {
@@ -5170,9 +5478,10 @@ three/build/three.module.js:
   }
   var yukId = (l, i) => l.id ?? "yuk" + (i + 1);
   function uygula() {
-    const q = { ...s, points: { ...s.points, ...deg.nokta }, loads: (s.loads ?? []).map((l, i) => {
+    const v = { ...r?.vals, ...vals }, k = kaymaUygula(s, deg.kayma, v);
+    const q = { ...k, points: { ...k.points, ...deg.nokta }, loads: (k.loads ?? []).map((l, i) => {
       const id = yukId(l, i);
-      return deg.kuv[id] ? { ...l, force: deg.kuv[id] } : id in deg.oran ? { ...l, w0: `(${l.w0})*(${deg.oran[id]})`, w1: `(${l.w1})*(${deg.oran[id]})` } : l;
+      return deg.kuv[id] ? { ...l, force: deg.kuv[id] } : id in deg.mom ? { ...l, moment: deg.mom[id] } : id in deg.oran ? { ...l, w0: `(${l.w0})*(${deg.oran[id]})`, w1: `(${l.w1})*(${deg.oran[id]})` } : l;
     }) };
     const c = coz(q, vals);
     cs = q;
@@ -5180,36 +5489,155 @@ three/build/three.module.js:
     takili = false;
     uyari = c.uyari[0] ? "Artık dengede değil. " + c.uyari[0] : null;
   }
+  function olcekle(zorla = true) {
+    const F = [...r.unknowns.map((u) => u.comp[0] === "m" || u.comp === "M" ? 0 : Math.abs(u.value)), ...r.knowns.filter((l) => !l.spread).map((l) => l.parts[0].F ? len(l.parts[0].F) : 0)];
+    const enb = Math.max(...F, 1e-9), w = Math.max(1e-9, ...r.knowns.filter((l) => l.spread).flatMap((l) => [Math.abs(l.spread.a), Math.abs(l.spread.b)])), disi = (x) => x > 2.3 || x < 0.3;
+    if (zorla || disi(enb * olcekF)) {
+      olcekF = 1.45 / enb;
+      const p = 10 ** Math.floor(Math.log10(enb / 50));
+      adimF = [1, 2, 5, 10].map((x) => x * p).find((x) => x >= enb / 60);
+    }
+    if (zorla || disi(w * olcekW)) olcekW = 1.05 / w;
+  }
   function ac(id) {
+    const kurulan = !!kur_?.cerceveli;
+    taslakBitir();
     s = kitap.get(id);
+    r = null;
     sifirla();
     kesit = null;
     diyAcik = false;
-    const F = [...r.unknowns.map((u) => u.comp[0] === "m" || u.comp === "M" ? 0 : Math.abs(u.value)), ...r.knowns.filter((l) => !l.spread).map((l) => l.parts[0].F ? len(l.parts[0].F) : 0)];
-    const enb = Math.max(...F, 1e-9);
-    olcekF = 1.45 / enb;
-    olcekW = 1.05 / Math.max(1e-9, ...r.knowns.filter((l) => l.spread).flatMap((l) => [Math.abs(l.spread.a), Math.abs(l.spread.b)]));
-    const p = 10 ** Math.floor(Math.log10(enb / 50));
-    adimF = [1, 2, 5, 10].map((x) => x * p).find((x) => x >= enb / 60);
+    olcekle();
     secili = secilebilir(s)[0];
     $("baslik").textContent = s.title;
     liste();
     solPanel();
     cipler();
-    sis?.cerceve(cs, r);
-    cerceveSc();
+    sis?.cerceve(cs, r, null, kurulan);
+    cerceveSc(kurulan);
     ciz();
     kaydet();
   }
   function sifirla() {
-    deg = { kuv: {}, nokta: {}, oran: {} };
+    deg = { kuv: {}, nokta: {}, oran: {}, mom: {}, kayma: [] };
     vals = varsayilan(s);
     uygula();
+    duz = { olcu: new Set((s.dims ?? []).flatMap((d, i) => belirleyen(s, r.vals, (v) => olcuBoyu(s, v, d)) === false ? [] : [i])), aci: new Set((s.angles ?? []).flatMap((o, i) => belirleyen(s, r.vals, (v) => aciDegeri(s, v, o)) ? [i] : [])) };
   }
   function liste() {
+    if (tek) return;
     const son = [...kitap.values()].filter((q) => !ornekler_default.includes(q)).reverse(), op = (q) => h("option", { value: q.id }, q.title);
     $("sahne").replaceChildren(...son.length ? [h("optgroup", { label: "Senin soruların" }, son.map(op))] : [], h("optgroup", { label: "Örnekler" }, ornekler_default.map(op)));
     $("sahne").value = s.id;
+  }
+  var kur_ = tek && !gomulu ? { konan: [], adlar: /* @__PURE__ */ new Set() } : null;
+  var gelen;
+  var tekMetin = (q) => JSON.stringify(q, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
+  var fizik = (q) => tekMetin([q.dim, q.up, q.units, q.points, q.bodies, q.connections, q.loads, q.params, q.solve, q.ask]);
+  var beklet = (m) => {
+    $("durum").textContent = m;
+    $("durum").classList.toggle("suruyor", m.startsWith("Claude"));
+  };
+  function bekle_() {
+    clearTimeout(bekci);
+    bekci = setTimeout(() => {
+      if (kur_) beklet("Kurulum yarım kaldı. Chat’te devam etmesini isteyebilirsin.");
+    }, 18e4);
+  }
+  var bekci;
+  function geldi(bolumler, ilk) {
+    const metin = tekMetin(bolumler);
+    if (metin === gelen || !bolumler.length) return;
+    gelen = metin;
+    bekle_();
+    const t = topla(bolumler), son = bolumler.some((b) => b.son);
+    if (son && (ilk || !kur_)) try {
+      const q = hazirla(t);
+      if (!kur_ && fizik(q) === fizik(s)) {
+        const k = secili;
+        s = q;
+        kitap.set(q.id, q);
+        $("baslik").textContent = s.title;
+        uygula();
+        solPanel();
+        cipler();
+        secili = k;
+        ciz();
+      } else ekle(t);
+      return;
+    } catch (e) {
+      console.warn(e.message);
+    }
+    kur_ ??= { konan: [], adlar: /* @__PURE__ */ new Set() };
+    Object.assign(kur_, { t, son, q: taslak(t) });
+    kurEkrani();
+    $("baslik").textContent = String(t.title ?? "Yeni soru").slice(0, 80);
+    const bil = [...t.given ?? [], ...t.assumptions ?? []];
+    $("bilgi").replaceChildren(...bil.length ? [h("details", { open: true }, h("summary", {}, "Soru ve okunan veriler"), h("ul", {}, bil.map((x) => h("li", {}, String(x)))))] : []);
+    if (kur_.q) {
+      sis?.cerceve(kur_.q.s, kur_.q.r, null, !!kur_.cerceveli);
+      kur_.cerceveli = true;
+    }
+    clearTimeout(kur_.saat);
+    koy();
+  }
+  function kurEkrani() {
+    document.body.classList.add("kuruluyor");
+    for (const k of ["basaal", "diy", "alt", "uyari", "ipucu"]) $(k).hidden = true;
+    diyAcik = false;
+    $("cipler").replaceChildren();
+    $("tablo").replaceChildren();
+    beklet("Claude modeli kuruyor");
+  }
+  var ogeId = (o) => o.k + (o.n ?? "");
+  function koy() {
+    const K = kur_, sirada = K.q?.ogeler.filter((o2) => !K.konan.includes(ogeId(o2))) ?? [], o = sirada[0];
+    if (o) K.konan.push(ogeId(o));
+    if (K.q) taslakCiz(o);
+    if (o?.ad && !K.adlar.has(o.k)) {
+      K.adlar.add(o.k);
+      for (const e2 of $("adimlar").children) e2.className = e2.className.replace(" yeni", "");
+      const e = y("li", o.ad, { class: o.tur + " yeni" });
+      $("adimlar").append(e);
+      e.scrollIntoView({ block: "nearest" });
+    }
+    if (o) {
+      K.saat = setTimeout(koy, K.son ? Math.min(130, 1200 / sirada.length) : Math.min(420, 3e3 / sirada.length));
+      return;
+    }
+    for (const e of $("adimlar").children) e.className = e.className.replace(" yeni", "");
+    if (!K.son) return;
+    try {
+      ekle(K.t);
+    } catch (e) {
+      console.warn(e.message);
+      if (kur_) beklet("Claude son düzeltmeleri yapıyor");
+    }
+  }
+  function taslakCiz(yeni) {
+    const q = buKadar(kur_.q, kur_.q.ogeler.filter((o) => kur_.konan.includes(ogeId(o)))), eski = [s, cs, r, olcekF, olcekW];
+    s = cs = q.s;
+    r = q.r;
+    olcekF = 1.45 / enBuyuk(kur_.q.r);
+    olcekW = 1.05 / Math.max(1e-9, ...kur_.q.r.knowns.filter((l) => l.spread).flatMap((l) => [Math.abs(l.spread.a), Math.abs(l.spread.b)]));
+    try {
+      const c = oklar(Object.keys(s.bodies), true);
+      for (const o of [...c.oklar, ...c.yayili, ...c.momentler]) o.tut = o.kaydir = null;
+      sis?.ciz(cs, r, { ...c, yeni });
+    } finally {
+      [s, cs, r, olcekF, olcekW] = eski;
+    }
+  }
+  function taslakBitir() {
+    if (!kur_) return;
+    clearTimeout(kur_.saat);
+    clearTimeout(bekci);
+    kur_ = null;
+    document.body.classList.remove("kuruluyor");
+    try {
+      $("ipucu").hidden = !!localStorage.getItem("statik:cekti");
+    } catch {
+    }
   }
   var merkez = (b) => {
     const ps = etkiler(r, b).filter((e) => e.t.r).map((e) => e.t.r);
@@ -5251,7 +5679,7 @@ three/build/three.module.js:
       if (e.t.M && !e.t.F) {
         const v2 = e.known ? len(e.t.M) : e.value * len(e.t.M);
         if (Math.abs(v2) < 1e-9) continue;
-        mom.push({ p: e.t.r ?? merkez(e.t.body), ax: e.t.M, isaret: Math.sign(v2), ad: `${ad2} ${sayi(Math.abs(v2))} ${momentBirim()}`, key, tur: e.known || e.con.type === "moment" ? "yuk" : "tepki" });
+        mom.push({ p: e.t.r ?? merkez(e.t.body), ax: e.t.M, isaret: Math.sign(v2), ad: `${ad2} ${sayi(Math.abs(v2))} ${momentBirim()}`, key, tut: !!e.known, tur: e.known || e.con.type === "moment" ? "yuk" : "tepki" });
         continue;
       }
       const v = e.known ? 1 : e.value, m = Math.abs(v) * len(e.t.F);
@@ -5265,8 +5693,8 @@ three/build/three.module.js:
   }
   var sonYon = {};
   var kume = () => new Set(uyeler(s, secili));
-  function cerceveSc() {
-    sc?.cerceve(cs, r, secili === "*" ? null : kume());
+  function cerceveSc(kalsin) {
+    sc?.cerceve(cs, r, secili === "*" ? null : kume(), kalsin);
   }
   function ciz() {
     const K = kume(), tum = secili === "*", E2 = etkiler(r, [...K]);
@@ -5276,8 +5704,8 @@ three/build/three.module.js:
       const q = s.diagrams[0], n = (p) => typeof p === "string" ? r.P[p] : p, a = n(q.from), b = n(q.to), u = mul(sub(b, a), 1 / len(sub(b, a)));
       ks = { p: add(a, mul(u, kesit)), u };
     }
-    sis?.ciz(cs, r, { secili: tum ? null : K, ...oklar(Object.keys(s.bodies), true), halkalar: halka, kesit: ks });
-    sc?.ciz(cs, r, { iso: K, ...oklar([...K], false) });
+    sis?.ciz(cs, r, { secili: tum ? null : K, ...oklar(Object.keys(s.bodies), true), halkalar: halka, kesit: ks, duz });
+    sc?.ciz(cs, r, { iso: K, ...oklar([...K], false), duz });
     $("uyari").hidden = !uyari;
     $("uyari").textContent = uyari ?? "";
     document.body.classList.toggle("bozuk", !!uyari && !takili);
@@ -5286,12 +5714,12 @@ three/build/three.module.js:
     tablo(E2);
     if (diyAcik) diyagramCiz();
   }
-  var elle = (k) => (s.loads ?? []).some((l, i) => (yukId(l, i) in deg.kuv || yukId(l, i) in deg.oran) && [...l.force ?? [], l.w0, l.w1].some((x) => degiskenler(x).includes(k))) || Object.keys(deg.nokta).some((n) => s.points[n].some((x) => degiskenler(x).includes(k)));
+  var elle = (k) => (s.loads ?? []).some((l, i) => (yukId(l, i) in deg.kuv || yukId(l, i) in deg.oran || yukId(l, i) in deg.mom) && [...l.force ?? [], ...[l.moment].flat(), l.w0, l.w1].some((x) => degiskenler(x).includes(k))) || Object.keys(deg.nokta).some((n) => s.points[n].some((x) => degiskenler(x).includes(k)));
   function surguYaz() {
-    for (const o of $("bilgi").querySelectorAll("output")) {
+    for (const o of $("bilgi").querySelectorAll(".deger")) {
       const k = o.dataset.k, e = elle(k);
       o.textContent = e ? "elle ayarlandı" : sayi(vals[k]) + " " + (s.params[k].unit ?? "");
-      o.className = e ? "elle" : "";
+      o.className = e ? "deger elle" : "deger duz";
     }
   }
   var NEDEN = { pin: "Kaydırmaz, dönmeye izin verir", roller: "Yalnız yüzeye dik iter", cable: "Yalnız kendi boyunca çeker", rope: "Yalnız kendi boyunca çeker", link: "Yalnız kendi boyunca çeker ya da iter", fixed: "Ne kaydırır ne döndürür", bearing: "Yalnız eksenine dik tutar", force: "Aranan kuvvet", moment: "Aranan moment" };
@@ -5306,10 +5734,10 @@ three/build/three.module.js:
       const e = es[0], c = e.con, bil = new Map(es.map((x) => [x.known ? x.key : x.u.key, x]));
       const deger = [...bil.values()].map((x) => {
         const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : x.value;
-        return `${x.known ? yukEtiketi(x.load) : etiket(x.u)} = ${sayi(v)} ${m ? momentBirim() : kuvvet()}`;
+        return [`${x.known ? yukEtiketi(x.load) : etiket(x.u)} = `, `${sayi(v)} ${m ? momentBirim() : kuvvet()}`, x.known];
       });
       const ek = c?.type === "link" && Math.abs(e.value) > 1e-9 ? e.value > 0 ? ", şu an çekiyor" : ", şu an itiyor" : "";
-      return h("li", { "data-key": k, class: e.known ? "yuk" : c && hat(c) ? e.value < 0 ? "basi" : "cekme" : "tepki", onpointerenter: () => isaretle(k), onpointerleave: () => isaretle(null) }, h("b", {}, e.known ? e.load.name ?? "Yük" : ad(c)), h("span", {}, deger.map((d, i) => [i ? ", " : "", y("span", d)])), h("small", {}, e.known ? e.spread ? "Verilen yayılı yük, oklar bileşkesi kadar eder" : "Verilen yük" : NEDEN[c.type] + ek));
+      return h("li", { "data-key": k, class: e.known ? "yuk" : c && hat(c) ? e.value < 0 ? "basi" : "cekme" : "tepki", onpointerenter: () => isaretle(k), onpointerleave: () => isaretle(null) }, h("b", {}, e.known ? e.load.name ?? "Yük" : ad(c)), h("span", {}, deger.map(([a, b, bilinen], i) => [i ? ", " : "", y("span", a), bilinen ? h("button", { type: "button", class: "duz", title: "Değeri değiştir", onclick: (ev) => duzenle({ tip: "yuk", id: k }, ev.currentTarget) }, b) : b])), h("small", {}, e.known ? e.spread ? "Verilen yayılı yük, oklar bileşkesi kadar eder" : "Verilen yük" : NEDEN[c.type] + ek));
     }));
   }
   function isaretle(k) {
@@ -5323,7 +5751,7 @@ three/build/three.module.js:
     $("cipler").hidden = S.length < 2;
   }
   function sec(k) {
-    if (k === secili) return;
+    if (k === secili || kur_) return;
     secili = k;
     cipler();
     cerceveSc();
@@ -5334,20 +5762,13 @@ three/build/three.module.js:
   }
   function solPanel() {
     const img = typeof s.image === "string" && /^(data:image\/(png|jpeg|webp|gif);|\/_blob\/)/.test(s.image) ? h("img", { src: s.image, alt: "Sorunun fotoğrafı" }) : null;
-    const ps = Object.entries(s.params ?? {}).filter(([, p]) => typeof p === "object" && p.min !== void 0), bil = [...s.given ?? [], ...s.assumptions ?? []];
+    const ps = Object.entries(s.params ?? {}).filter(([, p]) => typeof p === "object" && (p.min !== void 0 || p.label)), bil = [...s.given ?? [], ...s.assumptions ?? []];
     $("bilgi").replaceChildren(...[
-      (s.question || img || bil.length) && h("details", { open: !ornekler_default.includes(kitap.get(s.id)) }, h("summary", {}, "Soru ve okunan veriler"), s.question && h("p", {}, s.question), img, bil.length > 0 && h("ul", {}, bil.map((t) => h("li", {}, t)))),
       ps.length > 0 && h("div", { class: "surguler" }, ps.map(([k, p]) => {
-        return h("div", { class: "surgu" }, h("label", { for: "p-" + k }, p.label ?? k), h("output", { "data-k": k }), h("input", { id: "p-" + k, type: "range", min: p.min, max: p.max, step: p.step ?? "any", value: vals[k], oninput: (e) => {
+        return h("div", { class: "surgu" }, h("label", { for: "p-" + k }, p.label ?? k), h("button", { type: "button", class: "deger duz", "data-k": k, title: "Değeri değiştir", onclick: (e) => duzenle({ tip: "param", id: k }, e.currentTarget) }), p.min !== void 0 && h("input", { id: "p-" + k, type: "range", min: Math.min(p.min, vals[k]), max: Math.max(p.max, vals[k]), step: p.step ?? "any", value: vals[k], oninput: (e) => {
           const once = vals[k];
           vals[k] = +e.target.value;
-          (s.loads ?? []).forEach((l, i) => {
-            if ([...l.force ?? [], l.w0, l.w1].some((x) => degiskenler(x).includes(k))) {
-              delete deg.kuv[yukId(l, i)];
-              delete deg.oran[yukId(l, i)];
-            }
-          });
-          for (const n in deg.nokta) if (s.points[n].some((x) => degiskenler(x).includes(k))) delete deg.nokta[n];
+          geriAl(k);
           try {
             uygula();
           } catch (err) {
@@ -5358,23 +5779,115 @@ three/build/three.module.js:
           ciz();
           kaydet();
         } }));
-      }))
+      })),
+      (s.question || img || bil.length) && h("details", { open: tek }, h("summary", {}, "Soru ve okunan veriler"), s.question && h("p", {}, s.question), img, bil.length > 0 && h("ul", {}, bil.map((t) => h("li", {}, t))))
     ].filter(Boolean));
     $("diy").hidden = !s.diagrams?.length;
     $("diy").setAttribute("aria-pressed", String(diyAcik));
     $("alt").hidden = !diyAcik;
   }
-  var yuvarla = (x, a) => Math.round(x / a) * a;
-  var olay = {
-    uzerinde: isaretle,
-    sec: (k) => sec(secilebilir(s).find((q) => q === k) ?? secili),
-    cekBasla: () => {
-      $("ipucu").hidden = true;
-      try {
-        localStorage.setItem("statik:cekti", "1");
-      } catch {
+  function geriAl(k) {
+    ;
+    (s.loads ?? []).forEach((l, i) => {
+      if ([...l.force ?? [], ...[l.moment].flat(), l.w0, l.w1].some((x) => degiskenler(x).includes(k))) for (const a of ["kuv", "oran", "mom"]) delete deg[a][yukId(l, i)];
+    });
+    for (const n in deg.nokta) if (s.points[n].some((x) => degiskenler(x).includes(k))) delete deg.nokta[n];
+  }
+  function hedef({ tip, id }) {
+    if (tip === "param") return { ad: s.params[id].label ?? id, birim: s.params[id].unit ?? "", deger: vals[id], yaz: (v) => {
+      vals[id] = v;
+      geriAl(id);
+    } };
+    if (tip === "olcu" || tip === "aci") {
+      const aci = tip === "aci", o = cs[aci ? "angles" : "dims"][id], f = (v) => aci ? aciDegeri(cs, v, o) : olcuBoyu(cs, v, o);
+      return { ad: aci ? "Açı" : "Ölçü", birim: aci ? "°" : boy(), deger: f(r.vals), yaz: (v) => {
+        if (v <= 0 || aci && v >= 180) throw Error(aci ? "0 ile 180 arasında bir açı yaz." : "Sıfırdan büyük bir ölçü yaz.");
+        const k = belirleyen(s, r.vals, f);
+        if (k) {
+          vals[k] = parametreBul(r.vals, k, f, v);
+          return geriAl(k);
+        }
+        const q = kaymaKur(cs, r.vals, o, v);
+        deg.kayma.push(q);
+        for (const n in deg.nokta) deg.nokta[n] = kaydirNokta(q, deg.nokta[n]);
+      } };
+    }
+    const e = r.knowns.find((q) => q.id === id), l = e.load, t = e.parts[0], i = cs.loads.indexOf(l), asil = s.loads[i], M = !t.F, F = t.F ?? t.M, m = len(F), ad2 = l.name ?? yukEtiketi(l);
+    const bagli = [...asil.force ?? [], ...[asil.moment].flat()].flatMap(degiskenler).find((k) => k in vals && Math.abs(vals[k] - m) < 1e-9 * Math.max(1, m));
+    return { ad: e.spread ? ad2 + ", bileşke" : ad2, birim: M ? momentBirim() : kuvvet(), deger: m, yaz: (v) => {
+      if (bagli && v >= 0) {
+        vals[bagli] = v;
+        return geriAl(bagli);
       }
-    },
+      if (e.spread) {
+        if (v <= 0) throw Error("Sıfırdan büyük bir değer yaz.");
+        deg.oran[id] = (deg.oran[id] ?? 1) * v / m;
+        return;
+      }
+      const yon = m > 1e-12 ? mul(F, 1 / m) : sonYon[id] ?? (M ? [0, 0, 1] : [0, -1, 0]);
+      if (v) sonYon[id] = yon;
+      if (M) deg.mom[id] = s.dim === 2 ? yon[2] * v : mul(yon, v);
+      else deg.kuv[id] = mul(yon, v);
+    } };
+  }
+  var acikDeger = null;
+  function duzenle(ne, el) {
+    if (kur_ || !r) return;
+    const q = hedef(ne), b = el.getBoundingClientRect(), k = $("degistir"), g = $("yeni");
+    acikDeger = { q, ilk: yazilacak(q.deger) };
+    altYazi($("neyi"), "");
+    $("neyi").textContent = q.ad;
+    $("birim").textContent = q.birim;
+    $("olmadi").textContent = "";
+    g.value = acikDeger.ilk;
+    k.hidden = false;
+    k.style.left = Math.max(8, Math.min(innerWidth - k.offsetWidth - 8, b.left + b.width / 2 - k.offsetWidth / 2)) + "px";
+    k.style.top = Math.max(8, Math.min(innerHeight - k.offsetHeight - 8, b.top - 10)) + "px";
+    g.focus();
+    g.select();
+  }
+  function degistirKapat() {
+    acikDeger = null;
+    $("degistir").hidden = true;
+  }
+  function degistirBitir(sessiz) {
+    if (!acikDeger) return;
+    const { q, ilk } = acikDeger, metin = $("yeni").value;
+    if (metin.trim() === ilk) return degistirKapat();
+    const yedek = [structuredClone(deg), { ...vals }];
+    try {
+      q.yaz(sayiOku(metin, q.birim));
+      uygula();
+    } catch (e) {
+      [deg, vals] = yedek;
+      uygula();
+      if (sessiz) return degistirKapat();
+      $("olmadi").textContent = e.message;
+      $("yeni").select();
+      return;
+    }
+    degistirKapat();
+    ipucuBitti();
+    olcekle(false);
+    solPanel();
+    sis?.cerceve(cs, r, null, true);
+    cerceveSc(true);
+    ciz();
+    kaydet();
+  }
+  var yuvarla = (x, a) => Math.round(x / a) * a;
+  var ipucuBitti = () => {
+    $("ipucu").hidden = true;
+    try {
+      localStorage.setItem("statik:cekti", "1");
+    } catch {
+    }
+  };
+  var olay = {
+    duzenle,
+    uzerinde: isaretle,
+    sec: (k) => kur_ || sec(secilebilir(s).find((q) => q === k) ?? secili),
+    cekBasla: ipucuBitti,
     cekBitti: () => kaydet(),
     cek(tip, id, a, uz) {
       const yedek = structuredClone(deg);
@@ -5450,9 +5963,9 @@ three/build/three.module.js:
   }
   var bekle;
   function kaydet() {
-    if (!db) return;
+    if (!db || kur_) return;
     clearTimeout(bekle);
-    bekle = setTimeout(() => db.doc("ilerleme/" + s.id).set({ baslik: s.title, bakilanCisim: cisimAdi(s, secili), degistirdi: !$("basaal").hidden, yukler: r.knowns.map((l) => `${l.load.name ?? l.id}: ${sayi(len(l.parts[0].F ?? l.parts[0].M))}`), bilinmeyenler: r.unknowns.map((u) => `${etiket(u)} = ${sayi(u.value)}`), uyari }).catch(() => {
+    bekle = setTimeout(() => db.doc("ilerleme/son").set({ baslik: s.title, bakilanCisim: cisimAdi(s, secili), degistirdi: !$("basaal").hidden, yukler: r.knowns.map((l) => `${l.load.name ?? l.id}: ${sayi(len(l.parts[0].F ?? l.parts[0].M))}`), degerler: [...Object.entries(s.params ?? {}).map(([k, p]) => `${p.label ?? k} = ${sayi(vals[k])} ${p.unit ?? ""}`.trim()), ...(cs.dims ?? []).map((d) => `${[d.from, d.to].map((p) => typeof p === "string" ? p : "·").join("-")} = ${sayi(olcuBoyu(cs, r.vals, d))} ${boy()}`)], bilinmeyenler: r.unknowns.map((u) => `${etiket(u)} = ${sayi(u.value)}`), uyari }).catch(() => {
     }), 1200);
   }
   function ekle(ham, goster = true) {
@@ -5460,104 +5973,33 @@ three/build/three.module.js:
     if (ornekler_default.some((o) => o.id === q.id)) q.id += "-yeni";
     kitap.delete(q.id);
     kitap.set(q.id, q);
-    try {
+    if (!tek) try {
       localStorage.setItem("statik:sahneler", JSON.stringify([...kitap.values()].filter((x) => !ornekler_default.includes(x)).slice(-30)));
     } catch {
     }
     if (goster) ac(q.id);
     return q.id;
   }
-  async function baglan() {
-    const c = globalThis.claude;
-    if (!c?.use) return;
-    c.use("db").then((d) => {
-      if (!d) return;
+  function baglan() {
+    if (!globalThis.claude?.use || gomulu) return;
+    let ilk = true;
+    const olmadi = () => {
+      if (ilk && kur_) beklet("Model yüklenemedi. Sayfayı yenilemeyi dene.");
+    };
+    claude.use("db").then((d) => {
+      if (!d) return olmadi();
       db = d;
-      let aktif, acilan;
-      const al = /* @__PURE__ */ new Map();
-      try {
-        acilan = localStorage.getItem("statik:acilan");
-      } catch {
-      }
-      const dene = () => {
-        const id = aktif && al.get(aktif.id);
-        if (!id || aktif.anahtar === acilan) return;
-        acilan = aktif.anahtar;
+      d.collection("sahne").onSnapshot((q) => {
+        if (ilk && !q.docs.length && q.metadata?.fromCache) return;
+        const B = q.docs.map((x) => ({ ...x.data(), sira: parseFloat(x.id) || 0 })).sort((a, b) => a.sira - b.sira);
         try {
-          localStorage.setItem("statik:acilan", acilan);
-        } catch {
+          geldi(B, ilk);
+        } catch (e) {
+          console.warn(e.message);
         }
-        ac(id);
-      };
-      d.collection("sahneler").onSnapshot((q) => {
-        for (const x of q.docs) {
-          const v = x.data();
-          try {
-            al.set(x.id, ekle(v.json ?? v.sahne, false));
-          } catch (e) {
-            uyari = `"${v.title ?? x.id}" açılamadı: ${e.message}`;
-            $("uyari").hidden = false;
-            $("uyari").textContent = uyari;
-          }
-        }
-        if (al.has(s.id) && kitap.get(s.id) !== s && !Object.values(deg).some((o) => Object.keys(o).length)) s = kitap.get(s.id);
-        liste();
-        dene();
-      }, () => {
-      });
-      d.doc("durum/aktif").onSnapshot((q) => {
-        if (!q.exists) return;
-        const v = q.data();
-        aktif = { id: v.id, anahtar: v.id + ":" + (v.rev ?? 0) };
-        dene();
-      }, () => {
-      });
-    }).catch(() => {
-    });
-    c.use("desktop").then(async (d) => {
-      if (!d) return;
-      d.app?.dock?.setIcon(simge()).catch(() => {
-      });
-      const b = $("kurapp"), st = await d.install?.state().catch(() => "unavailable");
-      if (!d.app && st === "available") {
-        b.hidden = false;
-        b.onclick = () => d.install.request().then((x) => {
-          if (x === "installed") b.hidden = true;
-        }).catch(() => {
-        });
-      }
-    }).catch(() => {
-    });
-  }
-  function simge() {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d");
-    g.fillStyle = "#17191c";
-    g.beginPath();
-    g.roundRect(0, 0, 256, 256, 56);
-    g.fill();
-    g.strokeStyle = "#fff";
-    g.lineWidth = 16;
-    g.lineJoin = "round";
-    g.beginPath();
-    g.moveTo(52, 184);
-    g.lineTo(204, 184);
-    g.lineTo(128, 92);
-    g.closePath();
-    g.stroke();
-    g.strokeStyle = g.fillStyle = "#ff6a2b";
-    g.lineWidth = 14;
-    g.beginPath();
-    g.moveTo(128, 22);
-    g.lineTo(128, 58);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(104, 52);
-    g.lineTo(152, 52);
-    g.lineTo(128, 84);
-    g.fill();
-    return c.toDataURL("image/png");
+        ilk = false;
+      }, olmadi);
+    }).catch(olmadi);
   }
   var on = () => $("onden").getAttribute("aria-pressed") === "true";
   $("sahne").onchange = (e) => ac(e.target.value);
@@ -5568,9 +6010,23 @@ three/build/three.module.js:
   };
   $("basaal").onclick = () => {
     sifirla();
+    olcekle();
     solPanel();
+    sis?.cerceve(cs, r, null, true);
+    cerceveSc(true);
     ciz();
     kaydet();
+  };
+  $("degistir").onsubmit = (e) => {
+    e.preventDefault();
+    degistirBitir();
+  };
+  $("yeni").onblur = () => degistirBitir(true);
+  $("yeni").onkeydown = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      degistirKapat();
+    }
   };
   $("diy").onclick = () => {
     diyAcik = !diyAcik;
@@ -5619,7 +6075,7 @@ three/build/three.module.js:
     $("ipucu").hidden = !!localStorage.getItem("statik:cekti");
   } catch {
   }
-  try {
+  if (!tek) try {
     for (const q of JSON.parse(localStorage.getItem("statik:sahneler") ?? "[]")) try {
       const v = hazirla(q);
       kitap.set(v.id, v);
@@ -5627,35 +6083,35 @@ three/build/three.module.js:
     }
   } catch {
   }
-  var gomulu = JSON.parse($("gomulu").textContent);
-  var acildi = false;
-  if (gomulu) try {
+  if (kur_) {
+    kurEkrani();
+    bekle_();
+  } else if (gomulu) try {
     ekle(gomulu);
-    acildi = true;
   } catch (e) {
-    console.error(e);
+    kurEkrani();
+    beklet("Bu sahne açılamadı: " + e.message);
   }
-  if (!acildi) ac(ornekler_default[0].id);
-  globalThis.claude?.hot?.snapshot?.(() => ({ id: s.id, secili, deg, vals }));
+  else ac(ornekler_default[0].id);
+  globalThis.claude?.hot?.snapshot?.(() => s && !kur_ ? { sahne: s, secili, deg, vals } : null);
   globalThis.claude?.hot?.ready?.((d) => {
-    if (d?.id && kitap.has(d.id)) {
-      ac(d.id);
-      try {
-        deg = d.deg;
-        vals = d.vals;
-        uygula();
-        sec(d.secili);
-        solPanel();
-        ciz();
-      } catch {
-        ac(d.id);
-      }
+    if (d?.sahne) try {
+      ekle(d.sahne);
+      deg = { ...deg, ...d.deg };
+      vals = { ...vals, ...d.vals };
+      uygula();
+      secili = d.secili;
+      cipler();
+      solPanel();
+      cerceveSc(true);
+      ciz();
+    } catch {
     }
   });
   new ResizeObserver(() => {
     if (diyAcik) diyagramCiz();
   }).observe($("alt"));
-  globalThis.__statik = { sis, sc, durum: () => ({ secili, uyari, cevap: Object.fromEntries(r.unknowns.map((u) => [u.key, u.value])) }) };
+  globalThis.__statik = { sis, sc, durum: () => ({ secili, uyari, kuruluyor: !!kur_, vals, cevap: r && Object.fromEntries(r.unknowns.map((u) => [u.key, u.value])) }) };
   baglan();
 })();
 </script>

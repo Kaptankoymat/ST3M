@@ -647,46 +647,51 @@ var KALICI = 2;
 var ARSIV = 200;
 var bosListe = () => ({ sayac: 0, son: null, aktif: [], arsiv: [] });
 var nesne = (x) => x && typeof x === "object" && !Array.isArray(x);
+function kat(x, y, yol2) {
+  if (yol2 === "params") {
+    const o = { ...x };
+    for (const [k, v] of Object.entries(y)) {
+      if (v === null) {
+        delete o[k];
+        continue;
+      }
+      const p = nesne(o[k]) ? { ...o[k], ...nesne(v) ? v : { value: v } } : v;
+      if (nesne(p) && p.min !== void 0) {
+        p.min = Math.min(p.min, p.value);
+        p.max = Math.max(p.max, p.value);
+      }
+      o[k] = p;
+    }
+    return o;
+  }
+  if (nesne(x) && nesne(y)) {
+    const o = { ...x };
+    for (const [k, v] of Object.entries(y)) if (v === null) delete o[k];
+    else o[k] = kat(x[k], v, yol2 ? yol2 + "." + k : k);
+    return o;
+  }
+  const an = { connections: "id", loads: "id", ask: "name" }[yol2];
+  if (an && Array.isArray(x) && Array.isArray(y)) {
+    const o = x.map((e) => structuredClone(e));
+    for (const e of y) {
+      const i = o.findIndex((q) => q[an] === e[an]);
+      if (e.sil) {
+        if (i >= 0) o.splice(i, 1);
+      } else if (i >= 0) o[i] = "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
+      else o.push(e);
+    }
+    return o;
+  }
+  return structuredClone(y);
+}
 function birlestir(a, b) {
-  const kat = (x, y, yol2) => {
-    if (yol2 === "params") {
-      const o = { ...x };
-      for (const [k, v] of Object.entries(y)) {
-        if (v === null) {
-          delete o[k];
-          continue;
-        }
-        const p = nesne(o[k]) ? { ...o[k], ...nesne(v) ? v : { value: v } } : v;
-        if (nesne(p) && p.min !== void 0) {
-          p.min = Math.min(p.min, p.value);
-          p.max = Math.max(p.max, p.value);
-        }
-        o[k] = p;
-      }
-      return o;
-    }
-    if (nesne(x) && nesne(y)) {
-      const o = { ...x };
-      for (const [k, v] of Object.entries(y)) if (v === null) delete o[k];
-      else o[k] = kat(x[k], v, yol2 ? yol2 + "." + k : k);
-      return o;
-    }
-    const an = { connections: "id", loads: "id", ask: "name" }[yol2];
-    if (an && Array.isArray(x) && Array.isArray(y)) {
-      const o = x.map((e) => structuredClone(e));
-      for (const e of y) {
-        const i = o.findIndex((q) => q[an] === e[an]);
-        if (e.sil) {
-          if (i >= 0) o.splice(i, 1);
-        } else if (i >= 0) o[i] = "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
-        else o.push(e);
-      }
-      return o;
-    }
-    return structuredClone(y);
-  };
   const { question, given, assumptions, image, base, ...kok } = a, { base: _, ...fark } = b;
   return kat(kok, fark, "");
+}
+function topla(bolumler) {
+  let s = {};
+  for (const { sira, son, ...b } of [...bolumler].sort((a, b2) => a.sira - b2.sira)) s = kat(s, b, "");
+  return s;
 }
 function parcalariAc(s) {
   if (!JSON.stringify(s).includes('"part"')) return s;
@@ -777,11 +782,10 @@ function ilerlet(liste, olay) {
 var [, , komut, ...arg] = process.argv;
 var oku = (f) => JSON.parse(readFileSync(f, "utf8"));
 var YARDIM = `Kullanım:
-  node statik.mjs hazirla sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
+  node statik.mjs hazirla sahne-listesi|sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
                                                 Farkları işle, denetle, gönderilecek belgeleri ve yeni hafıza listesini yaz
   node statik.mjs kontrol sahne.json            Denetle, çöz, çözüm yolunu yaz
   node statik.mjs karsilastir a.json b.json     Bağımsız iki modelin cevaplarını karşılaştır
-  node statik.mjs belge sahne.json cikti.json [foto-adresi]   Uygulamanın veritabanı belgesini hazırla
   node statik.mjs gom sahne.json sablon.html cikti.html       Sahneyi tek dosyalık sayfaya göm`;
 function incele(f, ham = oku(f)) {
   if (ham.base) throw Error("Bu bir fark dosyası. Önce hazirla komutunu çalıştır, sonra onun yazdığı tam-sahne.json dosyasını ver.");
@@ -851,8 +855,29 @@ function bul(f, uygun) {
   }
   return null;
 }
+function taslakOku(f) {
+  const satir = [], gez = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (x.data && typeof x.data === "object" && /^\d/.test(x.id ?? "")) satir.push(x);
+    else Object.values(x).forEach(gez);
+  };
+  const m = readFileSync(f, "utf8");
+  let tek;
+  try {
+    tek = JSON.parse(m);
+    gez(tek);
+  } catch {
+    for (const l of m.split("\n")) if (l.trim().startsWith("{")) try {
+      gez(JSON.parse(l));
+    } catch {
+    }
+  }
+  if (satir.length) return { fark: topla(satir.map((x) => ({ ...x.data, sira: parseFloat(x.id) }))), canli: true };
+  if (!tek) throw Error("Dosyada sahne ya da canlı bölüm bulunamadı.");
+  return { fark: tek, canli: false };
+}
 function gonder(taslakYolu, klasor, sec) {
-  const fark = oku(taslakYolu), havuz = /* @__PURE__ */ new Map(), kendi = dirname(fileURLToPath(import.meta.url));
+  const { fark, canli } = taslakOku(taslakYolu), havuz = /* @__PURE__ */ new Map(), kendi = dirname(fileURLToPath(import.meta.url));
   mkdirSync(klasor, { recursive: true });
   const al = (f) => {
     const m = bul(f, (x) => x.bodies && x.connections || x.parca && x.ad);
@@ -863,6 +888,7 @@ function gonder(taslakYolu, klasor, sec) {
   }
   for (const f of readdirSync(klasor)) if (/^model-.*\.json$/.test(f)) al(join(klasor, f));
   sec.model.forEach(al);
+  if (canli && fark.base) throw Error('"base" canlı bölümlerde kullanılmaz. Farkı sahne.json dosyasına yazıp komuta onu ver.');
   let s = fark, aynen = [];
   if (fark.base) {
     const b = havuz.get(fark.base);
@@ -894,7 +920,7 @@ function gonder(taslakYolu, klasor, sec) {
     return f;
   }, is = [];
   yaz("tam-sahne.json", s);
-  is.push(["sahneler/" + s.id, yaz("belge.json", { title: s.title ?? "Adsız soru", json: JSON.stringify(s) })]);
+  const soru = canli ? sec.foto ? [["sahne/90", yaz("foto.json", { image: sec.foto })]] : [] : [["sahne/1", yaz("bolum.json", { ...s, fbd: s.fbd ?? incelenecek(s), son: true })]];
   const yeni = [], { image, ...temiz } = s;
   if (!fark.base) {
     yeni.push({ id: s.id, ad: s.title ?? s.id, tur: "model", ozet: ozet(s) });
@@ -905,7 +931,7 @@ function gonder(taslakYolu, klasor, sec) {
     is.push(["model/parca-" + p, yaz(`model-parca-${p}.json`, { json: JSON.stringify({ ad: p, parca: d }) })]);
   }
   const L = ilerlet(sec.liste ? bul(sec.liste, (x) => Array.isArray(x.aktif)) : bosListe(), { id: s.id, kullanilan: [fark.base, ...pk.filter((p) => !fark.parts?.[p]).map((p) => "parca-" + p)].filter(Boolean), yeni });
-  is.push(["durum/kutuphane", yaz("liste.json", L)], ["durum/aktif", yaz("aktif.json", { id: s.id, rev: Date.now() })]);
+  is.push(["durum/kutuphane", yaz("liste.json", L)]);
   console.log(`TAMAM: ${s.title}`);
   for (const q of r.cevap) console.log(`  ${q.name} = ${sayi(q.value, 4)} ${q.unit ?? ""}`);
   if (aynen.length) console.log(`
@@ -913,8 +939,13 @@ ESKİ MODELDEN AYNEN GELENLER, yeni şekille karşılaştır:
   ${aynen.join("\n  ")}`);
   if (fark.base && JSON.stringify(havuz.get(fark.base).units ?? {}) !== JSON.stringify(s.units ?? {})) console.log("\nDİKKAT: birimler eski modelden farklı. Devralınan her yükü ve ölçüyü yeni birime çevir.");
   if (not.length) console.log("\nNOTLAR\n  " + not.join("\n  "));
-  console.log("\nTEK ÇAĞRIDA, BU SIRAYLA YAZ (varsa belgenin sürümünü de ver)");
-  for (const [p, f] of is) console.log(`  ${p}  ←  ${f}`);
+  const yazdir = (q) => q.forEach(([p, f]) => console.log(`  ${p}  ←  ${f}`));
+  if (soru.length) {
+    console.log("\nSORUNUN SAYFASINA YAZ");
+    yazdir(soru);
+  }
+  console.log("\nHAFIZA SAYFASINA TEK ÇAĞRIDA YAZ (varsa belgenin sürümünü de ver)");
+  yazdir(is);
 }
 try {
   if (komut === "kontrol" && arg[0]) {
@@ -974,12 +1005,6 @@ DİYAGRAM ${d.body}: |M| en büyük ${sayi(Math.abs(m.M), 3)}, x = ${sayi(m.x, 3
     }
     console.log(fark ? "\nFARKLI: şekle dön, iki modelin hangi veriyi farklı okuduğunu bul." : "\nAYNI: iki bağımsız okuma birbirini destekliyor.");
     process.exitCode = fark ? 1 : 0;
-  } else if (komut === "belge" && arg[1]) {
-    const { s, sorun } = incele(arg[0]);
-    if (sorun.length) throw Error(sorun.join("\n"));
-    if (arg[2]) s.image = arg[2];
-    writeFileSync(arg[1], JSON.stringify({ title: s.title ?? "Adsız soru", json: JSON.stringify(s) }));
-    console.log("Yazıldı:", arg[1]);
   } else if (komut === "gom" && arg[2]) {
     const { s, sorun } = incele(arg[0]);
     if (sorun.length) throw Error(sorun.join("\n"));
