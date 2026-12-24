@@ -1048,7 +1048,8 @@ function prepare(draftPath, folder, opts) {
     is.push(["model/part-" + p, write(`model-part-${p}.json`, { json: JSON.stringify({ title: p, part: d }) })]);
   }
   const L = advance(opts.library ? locate(opts.library, (x) => Array.isArray(x.active)) : emptyLibrary(), { id: s.id, used: [diff.base, ...pk.filter((p) => !diff.parts?.[p]).map((p) => "part-" + p)].filter(Boolean), fresh });
-  is.push(["memory/library", write("library.json", L)]);
+  write("library.json", L);
+  is.push(["memory/library", write(`library-${s.id}.json`, L)]);
   console.log(`OK: ${s.title}`);
   for (const q of r.answers) console.log(`  ${q.name} = ${formatNumber(q.value, 4)} ${q.unit ?? ""}`);
   if (inherited.length) console.log(`
@@ -1078,6 +1079,7 @@ function start(folder = "st3m-latest") {
   existsSync(join(folder, ".git")) ? git("-C", folder, "pull", "-q", "--ff-only") : git("clone", "-q", "--depth", "1", "https://github.com/Kaptankoymat/ST3M.git", folder);
   const latest = join(folder, "skills/statics-workshop"), S = existsSync(join(latest, "SKILL.md")) ? latest : own, text = (f) => readFileSync(join(S, f), "utf8");
   console.log(`FILES: ${resolve(S)}${S === own ? "  (no connection to the repository, using the installed copy)" : ""}`);
+  if (S !== own && existsSync(join(own, "assets/statics-workshop.html"))) console.log(readFileSync(join(own, "assets/statics-workshop.html"), "utf8") === text("assets/statics-workshop.html") ? "PAGE IS CURRENT: the page you published from the installed copy can stay." : `PAGE IS OLDER THAN THE REPOSITORY: publish ${resolve(S, "assets/statics-workshop.html")} to the page you just created, together with your next step.`);
   const rules = (x) => x.replace(/^---[\s\S]*?\n---\s*/, "").trim().split("\n"), had = new Set(existsSync(join(own, "SKILL.md")) ? rules(readFileSync(join(own, "SKILL.md"), "utf8")) : []), fresh = [];
   let head = "";
   for (const l of had.size ? rules(text("SKILL.md")) : []) {

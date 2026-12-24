@@ -40,7 +40,7 @@ Each has a unique `id` (letters, digits, `_`). The force found is the one **acti
 | `force` | `at, a, dir` | `F`. External force of unknown size |
 | `moment` | `a, at, dir` | `M`. External moment of unknown size |
 
-In 3D the components are `fx fy fz` and for `fixed` also `mx my mz`. `dir`, `normal` and `axis` can be `[x, y, z]` or `{"from": "A", "to": "D"}`.
+In 3D the components are `fx fy fz` and for `fixed` also `mx my mz`. `dir` and `normal` can be `[x, y, z]` or `{"from": "A", "to": "D"}`. The `axis` of a bearing must be x, y or z; for an inclined shaft write two `roller`s with `bothSides`, square to the shaft and to each other.
 
 Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F_AB"), `spring: true` (draws a spring), `look: "piston"` (draws a cylinder), `side: [1, 0]` (direction from the ground to the body; write it for supports on a wall), `bothSides: true` (if a roller can hold in both directions).
 
@@ -55,7 +55,7 @@ Code finds the tangent points, the arcs, the pulley bodies and their pins. Do no
 "connections": [{"id": "T", "type": "rope", "name": "Rope", "path": [{"at": "E", "body": "strut"}, {"over": "B", "turn": "cw"}, {"over": "C", "turn": "cw"}, {"weight": "m*g", "drop": 0.4}]}]
 ```
 
-- `pulleys`: the key names the pulley, its body and its pin; `at` is its centre (without it the point with the same name), `r` the radius. `on` is what carries it: a body, `"ground"` (default, with `side`), or a list when one pin joins several parts and the pulley. The pin force is `B.fx, B.fy`, **acting on the part that carries the pulley**. With a list the pin is a small body of its own and the forces on the parts are named pulley, underscore, body key: `C_arm.fx`, `C_strut.fx`.
+- `pulleys`: the key names the pulley, its body and its pin; `at` is its centre (without it the point with the same name), `r` the radius. `on` is what carries it: a body, `"ground"` (default, with `side`), or a list when one pin joins several parts and the pulley. The pin force is `B.fx, B.fy`, **acting on the part that carries the pulley** (with `"ground"`: on the pulley itself). With a list the pin is a small body of its own and the forces on the parts are named pulley, underscore, body key: `C_arm.fx`, `C_strut.fx`.
 - `path`: from one end of the rope to the other. `{"at", "body"}` is an end tied to a part (no `body`: the ground), `{"over", "turn"}` a pulley. `turn` is how the rope goes around it when you follow the path: `cw` (over the top from left to right) or `ccw`.
 - `{"weight": "m*g", "drop": 0.4}` as an end hangs an object from the rope with its load `W`; `drop` is the free length. Optional: `name`, `id` (body), `load` (id of the load). For an object of your own, or one hanging from a moving pulley, use `{"at", "body"}`.
 - The tension is `T.T`. `pulls` with `at` and `toward` is the long form for everything this does not cover.

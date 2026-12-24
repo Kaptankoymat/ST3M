@@ -102,7 +102,7 @@ function prepare(draftPath, folder, opts) {
   if (!diff.base) { fresh.push({ id: s.id, title: s.title ?? s.id, kind: 'model', summary: summary(s) }); is.push(['model/' + s.id, write(`model-${s.id}.json`, { json: JSON.stringify(clean) })]) }
   for (const [p, d] of Object.entries(diff.parts ?? {})) if (pk.includes(p)) { fresh.push({ id: 'part-' + p, title: p, kind: 'part', summary: `${d.length} drawing items` }); is.push(['model/part-' + p, write(`model-part-${p}.json`, { json: JSON.stringify({ title: p, part: d }) })]) }
   const L = advance(opts.library ? locate(opts.library, x => Array.isArray(x.active)) : emptyLibrary(), { id: s.id, used: [diff.base, ...pk.filter(p => !diff.parts?.[p]).map(p => 'part-' + p)].filter(Boolean), fresh })
-  is.push(['memory/library', write('library.json', L)])
+  write('library.json', L); is.push(['memory/library', write(`library-${s.id}.json`, L)])
   console.log(`OK: ${s.title}`); for (const q of r.answers) console.log(`  ${q.name} = ${O.formatNumber(q.value, 4)} ${q.unit ?? ''}`)
   if (inherited.length) console.log(`\nCARRIED OVER FROM THE OLD MODEL, check each one against the new figure:\n  ${inherited.join('\n  ')}`)
   if (diff.base && JSON.stringify(pool.get(diff.base).units ?? {}) !== JSON.stringify(s.units ?? {})) console.log('\nWARNING: units differ from the old model. Convert every inherited load and dimension.')
@@ -121,6 +121,7 @@ function start(folder = 'st3m-latest') {
   existsSync(join(folder, '.git')) ? git('-C', folder, 'pull', '-q', '--ff-only') : git('clone', '-q', '--depth', '1', 'https://github.com/Kaptankoymat/ST3M.git', folder)
   const latest = join(folder, 'skills/statics-workshop'), S = existsSync(join(latest, 'SKILL.md')) ? latest : own, text = f => readFileSync(join(S, f), 'utf8')
   console.log(`FILES: ${resolve(S)}${S === own ? '  (no connection to the repository, using the installed copy)' : ''}`)
+  if (S !== own && existsSync(join(own, 'assets/statics-workshop.html'))) console.log(readFileSync(join(own, 'assets/statics-workshop.html'), 'utf8') === text('assets/statics-workshop.html') ? 'PAGE IS CURRENT: the page you published from the installed copy can stay.' : `PAGE IS OLDER THAN THE REPOSITORY: publish ${resolve(S, 'assets/statics-workshop.html')} to the page you just created, together with your next step.`)
   // Saving a skill may rewrite its header, so only the text below it counts
   const rules = x => x.replace(/^---[\s\S]*?\n---\s*/, '').trim().split('\n'), had = new Set(existsSync(join(own, 'SKILL.md')) ? rules(readFileSync(join(own, 'SKILL.md'), 'utf8')) : []), fresh = []
   let head = ''; for (const l of had.size ? rules(text('SKILL.md')) : []) { if (l.startsWith('#')) head = l; if (l.trim() && !had.has(l)) { if (head && l !== head) fresh.push(head); head = ''; fresh.push(l) } }
