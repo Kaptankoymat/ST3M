@@ -306,7 +306,7 @@ export function gorunumKur(host, olay = {}) {
       if (l.sabit) { l.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; continue }
       l.e.hidden = false
       const a = l.e.offsetWidth / 2 + 2, b = l.e.offsetHeight / 2 + 1
-      if (l.yon) { const y3 = l.yon.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(y3.x, y3.y); if (n > .15) { x += y3.x / n * (a + 5); y -= y3.y / n * (b + 5) } else y -= b + 8 }
+      if (l.yon) { const y3 = l.yon.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(y3.x, y3.y); if (n > .15) { x += Math.max(-1, Math.min(1, y3.x / n * 2)) * (a + 5); y -= y3.y / n * (b + 5) } else y -= b + 8 }
       l.e.hidden = !yer.some(([ox, oy]) => {
         const X = Math.max(a + 4, Math.min(w - a - 4, x + ox)), Y = Math.max(b + 4, Math.min(h - b - 4, y + oy))
         if (put.some(r => Math.abs(r.X - X) < r.a + a && Math.abs(r.Y - Y) < r.b + b)) return false

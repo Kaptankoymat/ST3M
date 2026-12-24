@@ -57,6 +57,8 @@ async def main():
         # Denge kurulamayan yönde ok son dengeli hâlinde kalmalı
         await g.select_option('#sahne', 'yayli-lamba'); await tut('sis', 'uc', 'W', 0, -190); assert 'kurulamıyor' in ((await durum())['uyari'] or ''), await durum(); await g.click('#basaal') if await g.locator('#basaal').is_visible() else None
         await tut('sis', 'uc', 'W', 0, 60); assert await g.locator('.deger.elle').count() == 1; await cek('lamba-cekme')
+        # Kafeste yük oku çubuğun üstüne binmez, çekerken yan değiştirmez
+        await g.select_option('#sahne', 'kopru-kafesi'); once = (await durum())['cevap']; await tut('sis', 'uc', 'P', 40, 10); c = (await durum())['cevap']; assert any(abs(c[k]) > .5 and abs(once[k]) < 1e-6 for k in c if k.endswith('.fx')), c; await cek('kafes-cekme'); await g.click('#basaal')
         # 3B: ok kendi doğrultusunda uzar; döndürünce iki pencere birlikte döner
         await g.select_option('#sahne', 'anten-diregi'); once = (await durum())['cevap']; await tut('sis', 'uc', 'F', -40, -8); c = (await durum())['cevap']; assert c['BC.T'] > once['BC.T'] * 1.1 and yakin(c['BC.T'], c['BD.T']), c
         await tut('sis', 'uc', 'F', 190, 38); assert 'gevşer' in ((await durum())['uyari'] or ''), await durum(); await cek('direk-gevsek'); await g.click('#basaal'); assert not (await durum())['uyari']

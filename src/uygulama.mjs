@@ -1,5 +1,5 @@
 import { coz, dogrula, denetle, varsayilan, diyagram, etkiler, cismi, add, mul, sub, len, dot, cross } from './motor.mjs'
-import { degiskenler } from './ifade.mjs'
+import { degiskenler, hesapla } from './ifade.mjs'
 import * as O from './anlat.mjs'
 import { gorunumKur, altYazi } from './gorunum.mjs'
 import { eskidenCevir } from './eski.mjs'
@@ -156,8 +156,11 @@ function oklar(bodies, sistem) {
     const yon = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : sonYon[key] ?? [0, -1, 0]
     const uc = e.known ? !(e.load.hang || par) : hat(e.con) ? v < 0 : !(par && !sistem)
     const ayni = e.known && (e.load.hang || par) ? false : uc
-    out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad} ${O.sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === 'force' ? 'yuk' : hat(e.con) ? (v < 0 ? 'basi' : 'cekme') : 'tepki', tut: e.known, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null })
+    out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad} ${O.sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === 'force' ? 'yuk' : hat(e.con) ? (v < 0 ? 'basi' : 'cekme') : 'tepki', tut: e.known, asili: !!e.load?.hang, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null })
   }
+  // Yük oku, çubuğun ya da kolun üstüne binmeyen yandan gelir. Çekilirken yan değiştirmez.
+  const cizili = [bodies].flat().flatMap(b => iskelet(cs, r, b).cizgi).concat(s.connections.filter(c => ['link', 'cable'].includes(c.type) && (sistem || bodies.includes(c.a) && bodies.includes(c.b))).map(c => [c.from, c.to].map(p => typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => hesapla(p[i] ?? 0, r.scope)))))
+  for (const o of out) if (o.tut && !o.asili) { const d = mul(o.F, o.uc ? -1 : 1), k = (sistem ? 's' : 'c') + secili + o.key; if (cekiliyor && k in yanlar) o.uc = yanlar[k]; else if (binerMi(cizili, o.p, d) && !binerMi(cizili, o.p, mul(d, -1))) o.uc = !o.uc; yanlar[k] = o.uc }
   // Serbest cisimde mafsal kuvvetinin oku, sığıyorsa parçanın çizgisinin dışında durur
   if (!sistem) {
     const hat_ = [bodies].flat().flatMap(b => iskelet(cs, r, b).cizgi), dis = o => mul(o.F, o.uc ? -1 : 1), dolu = out.filter(o => !o.mafsal)
@@ -167,11 +170,12 @@ function oklar(bodies, sistem) {
       o.yan = binerMi(hat_, o.p, dis(o)); dolu.push(o)
     }
     // Aynı noktaya aynı yandan gelen yük, okun ucundan değil kuyruğundan tutunur
-    for (const o of out) if (o.tut && dolu.some(q => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > .95 * len(q.F) * len(o.F))) o.uc = !o.uc
+    for (const o of out) if (o.tut && !cekiliyor && dolu.some(q => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > .95 * len(q.F) * len(o.F))) o.uc = !o.uc
   }
   return { oklar: out, momentler: mom, yayili: yay }
 }
-const sonYon = {}
+const sonYon = {}, yanlar = {}
+let cekiliyor = false
 
 // --- Çizim ---------------------------------------------------------------
 const kume = () => new Set(O.uyeler(s, secili))
@@ -286,8 +290,8 @@ const ipucuBitti = () => { $('ipucu').hidden = true; try { localStorage.setItem(
 const olay = {
   duzenle,
   uzerinde: isaretle, sec: k => kur_ || sec(O.secilebilir(s).find(q => q === k) ?? secili),
-  cekBasla: ipucuBitti,
-  cekBitti: () => kaydet(),
+  cekBasla: () => { cekiliyor = true; ipucuBitti() },
+  cekBitti: () => { cekiliyor = false; ciz(); kaydet() },
   cek(tip, id, a, uz) {
     const yedek = structuredClone(deg)
     if (tip === 'uc') {

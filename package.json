@@ -1,6 +1,6 @@
 {
   "name": "statik-atolyesi",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "type": "module",
   "description": "Statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude skill'i",

@@ -21,7 +21,7 @@ header svg{flex:none}header h1{font-size:18px;font-weight:600;white-space:nowrap
 main{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);min-height:0}
 section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#sag{border-left:1px solid var(--line)}
 .ust{display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:62px}.ust h2{font-size:20px;line-height:1.15;font-weight:600;margin-right:auto}.ust button{font-size:15px;padding:6px 12px;white-space:nowrap}
-#cipler{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px}#cipler button{flex:none}
+#sag h2{flex:none}#cipler{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px}#cipler button{flex:none}
 .sahne{position:relative;overflow:hidden;min-height:0;background:radial-gradient(light-dark(#d9dbdc,#2b2e32) 1px,transparent 1.3px) 0 0/24px 24px}.sahne canvas{display:block;touch-action:none;cursor:grab}.cekiyor,.cekiyor canvas{cursor:grabbing!important}
 .bozuk #sc canvas,.bozuk #sc .etiketler{opacity:.25}
 .tek{grid-template-rows:minmax(0,1fr)}.tek header{display:none}
@@ -5155,7 +5155,7 @@ three/build/three.module.js:
         if (l.yon) {
           const y3 = l.yon.clone().transformDirection(cam.matrixWorldInverse), n = Math.hypot(y3.x, y3.y);
           if (n > 0.15) {
-            x += y3.x / n * (a + 5);
+            x += Math.max(-1, Math.min(1, y3.x / n * 2)) * (a + 5);
             y2 -= y3.y / n * (b + 5);
           } else y2 -= b + 8;
         }
@@ -5871,7 +5871,14 @@ three/build/three.module.js:
       const yon = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : sonYon[key] ?? [0, -1, 0];
       const uc = e.known ? !(e.load.hang || par) : hat(e.con) ? v < 0 : !(par && !sistem);
       const ayni = e.known && (e.load.hang || par) ? false : uc;
-      out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad2} ${sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === "force" ? "yuk" : hat(e.con) ? v < 0 ? "basi" : "cekme" : "tepki", tut: e.known, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null });
+      out.push({ p: e.t.r, F: yon, boy: m * olcekF, ad: `${ad2} ${sayi(m)} ${kuvvet()}`, key, uc: ayni, tur: e.known || e.con.type === "force" ? "yuk" : hat(e.con) ? v < 0 ? "basi" : "cekme" : "tepki", tut: e.known, asili: !!e.load?.hang, mafsal: !e.known && /^f[xyz]$/.test(e.comp), kaydir: e.known && !e.load.hang ? kaydirma(s.loads[i]) : null });
+    }
+    const cizili = [bodies].flat().flatMap((b) => iskelet(cs, r, b).cizgi).concat(s.connections.filter((c) => ["link", "cable"].includes(c.type) && (sistem || bodies.includes(c.a) && bodies.includes(c.b))).map((c) => [c.from, c.to].map((p) => typeof p === "string" ? r.P[p] : [0, 1, 2].map((i) => hesapla(p[i] ?? 0, r.scope)))));
+    for (const o of out) if (o.tut && !o.asili) {
+      const d = mul(o.F, o.uc ? -1 : 1), k = (sistem ? "s" : "c") + secili + o.key;
+      if (cekiliyor && k in yanlar) o.uc = yanlar[k];
+      else if (binerMi(cizili, o.p, d) && !binerMi(cizili, o.p, mul(d, -1))) o.uc = !o.uc;
+      yanlar[k] = o.uc;
     }
     if (!sistem) {
       const hat_ = [bodies].flat().flatMap((b) => iskelet(cs, r, b).cizgi), dis = (o) => mul(o.F, o.uc ? -1 : 1), dolu = out.filter((o) => !o.mafsal);
@@ -5884,11 +5891,13 @@ three/build/three.module.js:
         o.yan = binerMi(hat_, o.p, dis(o));
         dolu.push(o);
       }
-      for (const o of out) if (o.tut && dolu.some((q) => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > 0.95 * len(q.F) * len(o.F))) o.uc = !o.uc;
+      for (const o of out) if (o.tut && !cekiliyor && dolu.some((q) => q !== o && len(sub(q.p, o.p)) < 1e-9 && dot(dis(q), dis(o)) > 0.95 * len(q.F) * len(o.F))) o.uc = !o.uc;
     }
     return { oklar: out, momentler: mom, yayili: yay };
   }
   var sonYon = {};
+  var yanlar = {};
+  var cekiliyor = false;
   var kume = () => new Set(uyeler(s, secili));
   function cerceveSc(kalsin) {
     sc?.cerceve(cs, r, secili === "*" ? null : kume(), kalsin);
@@ -6085,8 +6094,15 @@ three/build/three.module.js:
     duzenle,
     uzerinde: isaretle,
     sec: (k) => kur_ || sec(secilebilir(s).find((q) => q === k) ?? secili),
-    cekBasla: ipucuBitti,
-    cekBitti: () => kaydet(),
+    cekBasla: () => {
+      cekiliyor = true;
+      ipucuBitti();
+    },
+    cekBitti: () => {
+      cekiliyor = false;
+      ciz();
+      kaydet();
+    },
     cek(tip, id, a, uz) {
       const yedek = structuredClone(deg);
       if (tip === "uc") {
