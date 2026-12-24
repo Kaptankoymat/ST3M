@@ -1,0 +1,179 @@
+{
+ "v": 1,
+ "id": "balkon-kirisi",
+ "title": "Üçgen yüklü kiriş",
+ "dim": 2,
+ "units": {
+  "force": "kN",
+  "length": "m"
+ },
+ "question": "6 m'lik kirişe soldan sağa artan üçgen yük ve 2. metrede tekil bir yük etkiyor. Mesnet tepkilerini ve en büyük eğilme momentini bul.",
+ "given": [
+  "Kiriş boyu 6 m",
+  "Üçgen yük: A'da 0, B'de 4 kN/m",
+  "A'dan 2 m ötede 5 kN"
+ ],
+ "assumptions": [
+  "A mafsal, B makara",
+  "Kirişin kendi ağırlığı yok"
+ ],
+ "params": {
+  "P": {
+   "label": "Tekil yük",
+   "unit": "kN",
+   "value": 5,
+   "min": 1,
+   "max": 12,
+   "step": 0.5
+  },
+  "x": {
+   "label": "Yükün yeri",
+   "unit": "m",
+   "value": 2,
+   "min": 0.5,
+   "max": 5.5,
+   "step": 0.25
+  },
+  "w": {
+   "label": "B'deki yük şiddeti",
+   "unit": "kN/m",
+   "value": 4,
+   "min": 0.5,
+   "max": 8,
+   "step": 0.25
+  }
+ },
+ "points": {
+  "A": [
+   0,
+   0
+  ],
+  "B": [
+   6,
+   0
+  ],
+  "C": [
+   "x",
+   0
+  ]
+ },
+ "bodies": {
+  "kiris": {
+   "type": "rigid",
+   "label": "Kiriş",
+   "shape": [
+    {
+     "bar": [
+      "A",
+      "B"
+     ],
+     "w": 0.26,
+     "c": "wood"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "A",
+   "type": "pin",
+   "at": "A",
+   "a": "kiris",
+   "name": "A mafsalı"
+  },
+  {
+   "id": "B",
+   "type": "roller",
+   "at": "B",
+   "a": "kiris",
+   "normal": [
+    0,
+    1
+   ],
+   "name": "B makarası",
+   "label": "B_y"
+  }
+ ],
+ "loads": [
+  {
+   "id": "P",
+   "name": "Tekil yük",
+   "label": "P",
+   "body": "kiris",
+   "at": "C",
+   "force": [
+    0,
+    "-P"
+   ]
+  },
+  {
+   "id": "Q",
+   "name": "Üçgen yük",
+   "label": "Q",
+   "body": "kiris",
+   "from": "A",
+   "to": "B",
+   "w0": 0,
+   "w1": "w",
+   "dir": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "body": "kiris",
+   "from": "A",
+   "to": "B"
+  }
+ ],
+ "ask": [
+  {
+   "name": "B_y",
+   "of": "B",
+   "comp": "N"
+  },
+  {
+   "name": "A_y",
+   "of": "A",
+   "comp": "fy"
+  },
+  {
+   "name": "A_x",
+   "of": "A",
+   "comp": "fx"
+  }
+ ],
+ "predict": [
+  {
+   "param": "x",
+   "ask": "B_y",
+   "text": "Tekil yükü B'ye yaklaştırırsan B tepkisi ne olur?"
+  },
+  {
+   "param": "P",
+   "ask": "A_x",
+   "text": "Tekil yük artarsa A'daki yatay tepki ne olur?"
+  }
+ ],
+ "insight": "Üçgen yükün bileşkesi kirişin ortasında değil, büyük uca yakın olan 2/3 noktasındadır. Moment, kesme kuvvetinin sıfırdan geçtiği yerde en büyüktür.",
+ "dims": [
+  {
+   "from": "A",
+   "to": "C",
+   "offset": [
+    0,
+    -1.05
+   ]
+  },
+  {
+   "from": "A",
+   "to": "B",
+   "offset": [
+    0,
+    -1.55
+   ]
+  }
+ ]
+}

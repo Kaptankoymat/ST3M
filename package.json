@@ -1,0 +1,13 @@
+{
+  "name": "statik-atolyesi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Statik sorularını 3B modelleyen ve adım adım öğreten uygulama ve Claude skill'i",
+  "scripts": {
+    "build": "node scripts/derle.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "esbuild": "^0.28.2", "three": "^0.180.0" }
+}

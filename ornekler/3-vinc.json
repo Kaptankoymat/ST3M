@@ -1,0 +1,232 @@
+{
+ "v": 1,
+ "id": "atolye-vinci",
+ "title": "Atölye vinci",
+ "dim": 2,
+ "units": {
+  "force": "N",
+  "length": "m"
+ },
+ "question": "Hidrolik silindirli atölye vinci 150 kg'lık bir motoru taşıyor. Silindirdeki kuvveti ve C mafsalındaki tepkiyi bul.",
+ "given": [
+  "Motor 150 kg, C'den yatay 1,40 m uzakta",
+  "Silindir kola C'den 0,50 m uzakta bağlı",
+  "Silindirin alt ucu C'nin 0,90 m altında, direğin üzerinde",
+  "Direk 1,60 m, tabana ankastre"
+ ],
+ "assumptions": [
+  "Kolun, direğin ve silindirin ağırlığı yok",
+  "Silindir iki kuvvet elemanı"
+ ],
+ "params": {
+  "m": {
+   "label": "Motorun kütlesi",
+   "unit": "kg",
+   "value": 150,
+   "min": 20,
+   "max": 300,
+   "step": 5
+  },
+  "b": {
+   "label": "Silindirin C'ye uzaklığı",
+   "unit": "m",
+   "value": 0.5,
+   "min": 0.3,
+   "max": 1,
+   "step": 0.05
+  },
+  "L": {
+   "label": "Kol boyu",
+   "unit": "m",
+   "value": 1.4,
+   "min": 1.1,
+   "max": 2,
+   "step": 0.05
+  }
+ },
+ "points": {
+  "C": [
+   0,
+   1.6
+  ],
+  "G": [
+   "-L",
+   1.6
+  ],
+  "A": [
+   "-b",
+   1.6
+  ],
+  "B": [
+   0,
+   0.7
+  ],
+  "D": [
+   0,
+   0
+  ]
+ },
+ "bodies": {
+  "kol": {
+   "type": "rigid",
+   "label": "Yatay kol",
+   "shape": [
+    {
+     "bar": [
+      "G",
+      "C"
+     ],
+     "w": 0.09,
+     "c": "orange"
+    },
+    {
+     "tube": [
+      "G",
+      [
+       "-L",
+       1.18
+      ]
+     ],
+     "r": 0.012,
+     "c": "steel"
+    },
+    {
+     "box": [
+      "-L",
+      0.98
+     ],
+     "size": [
+      0.46,
+      0.32,
+      0.34
+     ],
+     "c": "navy"
+    },
+    {
+     "cyl": [
+      [
+       "-L",
+       0.98,
+       -0.24
+      ],
+      [
+       "-L",
+       0.98,
+       0.24
+      ]
+     ],
+     "r": 0.09,
+     "c": "light"
+    }
+   ]
+  },
+  "direk": {
+   "type": "rigid",
+   "label": "Direk",
+   "shape": [
+    {
+     "bar": [
+      "D",
+      "C"
+     ],
+     "w": 0.11,
+     "c": "orange"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "C",
+   "type": "pin",
+   "at": "C",
+   "a": "kol",
+   "b": "direk",
+   "name": "C mafsalı"
+  },
+  {
+   "id": "AB",
+   "type": "link",
+   "look": "piston",
+   "from": "A",
+   "to": "B",
+   "a": "kol",
+   "b": "direk",
+   "name": "AB silindiri",
+   "label": "F_AB"
+  },
+  {
+   "id": "D",
+   "type": "fixed",
+   "at": "D",
+   "a": "direk",
+   "name": "D ankastre mesnedi"
+  }
+ ],
+ "loads": [
+  {
+   "id": "W",
+   "name": "Motorun ağırlığı",
+   "label": "W",
+   "body": "kol",
+   "at": "G",
+   "force": [
+    0,
+    "-m*g"
+   ],
+   "hang": true
+  }
+ ],
+ "ask": [
+  {
+   "name": "F_AB",
+   "of": "AB",
+   "comp": "T"
+  },
+  {
+   "name": "C mafsal kuvveti",
+   "expr": "C.mag"
+  },
+  {
+   "name": "M_D",
+   "of": "D",
+   "comp": "mz",
+   "unit": "N·m"
+  }
+ ],
+ "fbd": [
+  "kol",
+  "direk"
+ ],
+ "predict": [
+  {
+   "param": "b",
+   "ask": "F_AB",
+   "text": "Silindiri C'den uzağa bağlarsan silindir kuvveti ne olur?"
+  },
+  {
+   "param": "b",
+   "ask": "M_D",
+   "text": "Peki tabandaki M_D momenti?"
+  }
+ ],
+ "insight": "Silindirin yerini değiştirmek iç kuvvetleri değiştirir ama tabandaki momenti değiştirmez. Taban yalnız motorun ağırlığını ve uzaklığını görür.",
+ "dims": [
+  {
+   "from": "G",
+   "to": "C",
+   "offset": [
+    0,
+    0.6
+   ]
+  },
+  {
+   "from": "D",
+   "to": "C",
+   "offset": [
+    0.7,
+    0
+   ]
+  }
+ ]
+}

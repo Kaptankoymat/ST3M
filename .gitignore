@@ -1,0 +1,10 @@
+node_modules/
+dist/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
+.env*
+# Ders notu ve kitap sorulari repoya girmez
+tests/dersnotu/
+*.pdf
