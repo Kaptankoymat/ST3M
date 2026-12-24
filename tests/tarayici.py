@@ -51,6 +51,9 @@ async def main():
         assert c['AB.T'] < once['AB.T'] * 1.1 and yakin(c['AB.T'] / once['AB.T'], c['D.fy'] / once['D.fy']), c; await cek('vinc-cekme')
         # Modelde direğe tıkla: serbest cisim ona geçmeli
         await g.click('#basaal'); k = await g.locator('#sis canvas').bounding_box(); n = [await g.locator('#sis .nok', has_text=x).bounding_box() for x in 'BD']; await g.mouse.click(n[1]['x'] + n[1]['width'] / 2 + 16, (n[0]['y'] + n[1]['y']) / 2 - 9); assert (await durum())['secili'] == 'direk', await durum(); await cek('vinc-direk')
+        # Etki-tepki: C mafsalının işareti kolda ve direkte zıt görünmeli
+        async def isaret(): return ['−' in x for x in (await g.locator('#tablo li', has_text='C mafsalı').locator('> span').inner_text()).split('=')[1:]]
+        await g.locator('#cipler button').nth(0).click(); kol = await isaret(); await g.locator('#cipler button').nth(1).click(); assert await isaret() == [not x for x in kol] and len(kol) == 2, kol
         # Denge kurulamayan yönde ok son dengeli hâlinde kalmalı
         await g.select_option('#sahne', 'yayli-lamba'); await tut('sis', 'uc', 'W', 0, -190); assert 'kurulamıyor' in ((await durum())['uyari'] or ''), await durum(); await g.click('#basaal') if await g.locator('#basaal').is_visible() else None
         await tut('sis', 'uc', 'W', 0, 60); assert await g.locator('.deger.elle').count() == 1; await cek('lamba-cekme')

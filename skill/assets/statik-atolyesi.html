@@ -5723,6 +5723,7 @@ three/build/three.module.js:
     }
   }
   var NEDEN = { pin: "Kaydırmaz, dönmeye izin verir", roller: "Yalnız yüzeye dik iter", cable: "Yalnız kendi boyunca çeker", rope: "Yalnız kendi boyunca çeker", link: "Yalnız kendi boyunca çeker ya da iter", fixed: "Ne kaydırır ne döndürür", bearing: "Yalnız eksenine dik tutar", force: "Aranan kuvvet", moment: "Aranan moment" };
+  var isaretli = (x) => /^[fm][xyz]$/.test(x.comp) ? x.value * (x.t.F ?? x.t.M).reduce((a, b) => a + b, 0) : x.value;
   function tablo(E2) {
     const g = /* @__PURE__ */ new Map();
     for (const e of E2) {
@@ -5733,7 +5734,7 @@ three/build/three.module.js:
     $("tablo").replaceChildren(...[...g].map(([k, es]) => {
       const e = es[0], c = e.con, bil = new Map(es.map((x) => [x.known ? x.key : x.u.key, x]));
       const deger = [...bil.values()].map((x) => {
-        const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : x.value;
+        const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : isaretli(x);
         return [`${x.known ? yukEtiketi(x.load) : etiket(x.u)} = `, `${sayi(v)} ${m ? momentBirim() : kuvvet()}`, x.known];
       });
       const ek = c?.type === "link" && Math.abs(e.value) > 1e-9 ? e.value > 0 ? ", şu an çekiyor" : ", şu an itiyor" : "";

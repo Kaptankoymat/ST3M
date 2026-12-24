@@ -183,13 +183,15 @@ const elle = k => (s.loads ?? []).some((l, i) => (yukId(l, i) in deg.kuv || yukI
 function surguYaz() { for (const o of $('bilgi').querySelectorAll('.deger')) { const k = o.dataset.k, e = elle(k); o.textContent = e ? 'elle ayarlandı' : O.sayi(vals[k]) + ' ' + (s.params[k].unit ?? ''); o.className = e ? 'deger elle' : 'deger duz' } }
 
 const NEDEN = { pin: 'Kaydırmaz, dönmeye izin verir', roller: 'Yalnız yüzeye dik iter', cable: 'Yalnız kendi boyunca çeker', rope: 'Yalnız kendi boyunca çeker', link: 'Yalnız kendi boyunca çeker ya da iter', fixed: 'Ne kaydırır ne döndürür', bearing: 'Yalnız eksenine dik tutar', force: 'Aranan kuvvet', moment: 'Aranan moment' }
+/** Bileşenin işareti ekrandaki parçaya göredir: karşı parçada ok ters döner, listede de işaret döner. */
+const isaretli = x => /^[fm][xyz]$/.test(x.comp) ? x.value * (x.t.F ?? x.t.M).reduce((a, b) => a + b, 0) : x.value
 /** Serbest cisimdeki her ok neyin yerine geldi? */
 function tablo(E) {
   const g = new Map()
   for (const e of E) { const k = e.known ? e.key : e.con.id; if (!g.has(k)) g.set(k, []); g.get(k).push(e) }
   $('tablo').replaceChildren(...[...g].map(([k, es]) => {
     const e = es[0], c = e.con, bil = new Map(es.map(x => [x.known ? x.key : x.u.key, x]))
-    const deger = [...bil.values()].map(x => { const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : x.value; return [`${x.known ? O.yukEtiketi(x.load) : O.etiket(x.u)} = `, `${O.sayi(v)} ${m ? momentBirim() : kuvvet()}`, x.known] })
+    const deger = [...bil.values()].map(x => { const m = !x.t.F, v = x.known ? len(x.t.F ?? x.t.M) : isaretli(x); return [`${x.known ? O.yukEtiketi(x.load) : O.etiket(x.u)} = `, `${O.sayi(v)} ${m ? momentBirim() : kuvvet()}`, x.known] })
     const ek = c?.type === 'link' && Math.abs(e.value) > 1e-9 ? (e.value > 0 ? ', şu an çekiyor' : ', şu an itiyor') : ''
     return h('li', { 'data-key': k, class: e.known ? 'yuk' : c && hat(c) ? e.value < 0 ? 'basi' : 'cekme' : 'tepki', onpointerenter: () => isaretle(k), onpointerleave: () => isaretle(null) }, h('b', {}, e.known ? e.load.name ?? 'Yük' : O.ad(c)), h('span', {}, deger.map(([a, b, bilinen], i) => [i ? ', ' : '', y('span', a), bilinen ? h('button', { type: 'button', class: 'duz', title: 'Değeri değiştir', onclick: ev => duzenle({ tip: 'yuk', id: k }, ev.currentTarget) }, b) : b])), h('small', {}, e.known ? e.spread ? 'Verilen yayılı yük, oklar bileşkesi kadar eder' : 'Verilen yük' : NEDEN[c.type] + ek))
   }))
