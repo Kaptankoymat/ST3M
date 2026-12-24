@@ -1,5 +1,7 @@
 // src/arac.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // src/ifade.mjs
 var D = Math.PI / 180;
@@ -629,16 +631,160 @@ function yazi(t, bil = {}) {
   return p.join(" ") + " = 0";
 }
 
+// src/parcalar.mjs
+var parcalar_default = {
+  kasa: [{ tube: [[0, 0], [0, -0.15]], r: 0.012, c: "steel" }, { box: [0, -0.4], size: [0.6, 0.5, 0.5], c: "wood" }, { box: [0, -0.4, 0.26], size: [0.62, 0.07, 0.02], c: "orange" }],
+  motor: [{ tube: [[0, 0], [0, -0.2]], r: 0.012, c: "steel" }, { box: [0, -0.42], size: [0.5, 0.32, 0.34], c: "navy" }, { box: [0, -0.23], size: [0.3, 0.08, 0.24], c: "steel" }, { cyl: [[0.25, -0.42], [0.36, -0.42]], r: 0.1, c: "light" }],
+  kova: [{ tube: [[-0.16, -0.3], [0, 0], [0.16, -0.3]], r: 0.01, c: "steel" }, { cyl: [[0, -0.3], [0, -0.62]], r: 0.17, c: "blue" }],
+  lamba: [{ tube: [[0, 0], [0, -0.2]], r: 0.01, c: "steel" }, { cone: [[0, -0.38], [0, -0.18]], r: 0.17, c: "orange" }, { ball: [0, -0.39], r: 0.055, c: "#ffe9a8" }],
+  insan: [{ tube: [[0, 0.06], [0, 0.75]], r: 0.08, c: "navy" }, { tube: [[0, 0.75], [0, 1.25]], r: 0.11, c: "orange" }, { ball: [0, 1.5], r: 0.13, c: "#e8b98f" }]
+};
+
+// src/hafiza.mjs
+var SURE = { yeni: 3, sicak: 10 };
+var KALICI = 2;
+var ARSIV = 200;
+var bosListe = () => ({ sayac: 0, son: null, aktif: [], arsiv: [] });
+var nesne = (x) => x && typeof x === "object" && !Array.isArray(x);
+function birlestir(a, b) {
+  const kat = (x, y, yol2) => {
+    if (yol2 === "params") {
+      const o = { ...x };
+      for (const [k, v] of Object.entries(y)) {
+        if (v === null) {
+          delete o[k];
+          continue;
+        }
+        const p = nesne(o[k]) ? { ...o[k], ...nesne(v) ? v : { value: v } } : v;
+        if (nesne(p) && p.min !== void 0) {
+          p.min = Math.min(p.min, p.value);
+          p.max = Math.max(p.max, p.value);
+        }
+        o[k] = p;
+      }
+      return o;
+    }
+    if (nesne(x) && nesne(y)) {
+      const o = { ...x };
+      for (const [k, v] of Object.entries(y)) if (v === null) delete o[k];
+      else o[k] = kat(x[k], v, yol2 ? yol2 + "." + k : k);
+      return o;
+    }
+    const an = { connections: "id", loads: "id", ask: "name" }[yol2];
+    if (an && Array.isArray(x) && Array.isArray(y)) {
+      const o = x.map((e) => structuredClone(e));
+      for (const e of y) {
+        const i = o.findIndex((q) => q[an] === e[an]);
+        if (e.sil) {
+          if (i >= 0) o.splice(i, 1);
+        } else if (i >= 0) o[i] = "type" in e && e.type !== o[i].type || "force" in e && !("force" in o[i]) || "w0" in e && !("w0" in o[i]) ? e : { ...o[i], ...e };
+        else o.push(e);
+      }
+      return o;
+    }
+    return structuredClone(y);
+  };
+  const { question, given, assumptions, image, base, ...kok } = a, { base: _, ...fark } = b;
+  return kat(kok, fark, "");
+}
+function parcalariAc(s) {
+  if (!JSON.stringify(s).includes('"part"')) return s;
+  const ac = (liste) => liste.flatMap((q2) => {
+    if (!q2?.part) return [q2];
+    const P = Object.hasOwn(s.parts ?? {}, q2.part) && s.parts[q2.part] || Object.hasOwn(parcalar_default, q2.part) && parcalar_default[q2.part];
+    if (!Array.isArray(P)) throw Error(`"${q2.part}" diye bir parça yok.`);
+    const at = typeof q2.at === "string" ? ["x", "y", "z"].map((e) => `${q2.at}.${e}`) : [0, 1, 2].map((i) => q2.at?.[i] ?? 0), k = q2.scale ?? 1;
+    const zup = s.dim === 3 && (s.up ?? "z") === "z", ek = (v) => zup ? [v[0], v[2] ?? 0, v[1]] : [v[0], v[1], v[2] ?? 0];
+    const nokta = (v) => {
+      if (!Array.isArray(v)) throw Error(`"${q2.part}" parçasında yalnız sayısal koordinat kullan.`);
+      return ek([q2.flip ? `-(${v[0]})` : v[0], v[1], v[2]]).map((x, i) => `(${at[i]})+(${x})*(${k})`);
+    };
+    return P.map((e) => {
+      const o = { ...e };
+      for (const a of ["bar", "cyl", "tube", "cone", "plate"]) if (e[a]) o[a] = e[a].map(nokta);
+      for (const a of ["ball", "disk", "box"]) if (e[a]) o[a] = nokta(e[a]);
+      for (const a of ["r", "w"]) if (e[a] !== void 0) o[a] = `(${e[a]})*(${k})`;
+      if (e.size) o.size = ek(e.size).map((x) => `(${x})*(${k})`);
+      if (e.axis) o.axis = ek(e.axis);
+      return o;
+    });
+  });
+  const q = { ...s, bodies: Object.fromEntries(Object.entries(s.bodies ?? {}).map(([k, b]) => [k, nesne(b) && b.shape ? { ...b, shape: ac(b.shape) } : b])) };
+  if (s.scenery) q.scenery = ac(s.scenery);
+  return q;
+}
+function kullanilanParcalar(s) {
+  const o = /* @__PURE__ */ new Set(), gez = (x) => {
+    if (Array.isArray(x)) x.forEach(gez);
+    else if (nesne(x)) {
+      if (typeof x.part === "string") o.add(x.part);
+      Object.values(x).forEach(gez);
+    }
+  };
+  gez(s.bodies);
+  gez(s.scenery);
+  return [...o];
+}
+function ozet(s) {
+  const T = { pin: "mafsal", roller: "makara/temas", fixed: "ankastre", bearing: "yatak", link: "çubuk", cable: "kablo", rope: "ip", force: "aranan kuvvet", moment: "aranan moment" }, n = {};
+  for (const c of s.connections) {
+    const t = c.spring ? "yay" : T[c.type];
+    n[t] = (n[t] ?? 0) + 1;
+  }
+  const b = Object.keys(s.bodies), ad = b.map((k) => cismi(s, k).label ?? k);
+  const yayili = (s.loads ?? []).filter((l) => "w0" in l).length, tek = (s.loads ?? []).length - yayili;
+  return `${s.dim}B, ${b.length > 4 ? b.length + " cisim" : ad.join(" + ")}; ${Object.entries(n).map(([t, k]) => k > 1 ? `${k} ${t}` : t).join(", ")}; ${[tek && `${tek} yük`, yayili && `${yayili} yayılı yük`].filter(Boolean).join(", ")}`.slice(0, 160);
+}
+function ilerlet(liste, olay) {
+  const L = { ...bosListe(), ...structuredClone(liste ?? {}) };
+  if (L.son === olay.id) {
+    for (const y of olay.yeni) {
+      const e = L.aktif.find((q) => q.id === y.id);
+      if (e) Object.assign(e, { ad: y.ad, ozet: y.ozet });
+      else if (!L.arsiv.some((q) => q.id === y.id)) L.aktif.push({ ...y, asama: "yeni", bitis: L.sayac + SURE.yeni });
+    }
+    return L;
+  }
+  L.sayac++;
+  L.son = olay.id;
+  const n = L.sayac, dus = L.aktif.filter((e) => e.asama !== "kalici" && n > e.bitis);
+  L.aktif = L.aktif.filter((e) => !dus.includes(e));
+  L.arsiv.push(...dus.map(({ id, ad, tur, ozet: ozet2 }) => ({ id, ad, tur, ozet: ozet2 })));
+  for (const id of /* @__PURE__ */ new Set([...olay.kullanilan, ...olay.yeni.filter((y) => [...L.aktif, ...L.arsiv].some((e) => e.id === y.id)).map((y) => y.id)])) {
+    let e = L.aktif.find((q) => q.id === id);
+    if (!e) {
+      const i = L.arsiv.findIndex((q) => q.id === id);
+      if (i < 0) continue;
+      e = { ...L.arsiv.splice(i, 1)[0], asama: "yeni" };
+      L.aktif.push(e);
+    }
+    if (e.asama === "yeni") Object.assign(e, { asama: "sicak", bitis: n + SURE.sicak, tekrar: 0 });
+    else if (e.asama === "sicak" && ++e.tekrar >= KALICI) {
+      e.asama = "kalici";
+      delete e.bitis;
+      delete e.tekrar;
+    }
+  }
+  for (const y of olay.yeni) if (![...L.aktif, ...L.arsiv].some((e) => e.id === y.id)) L.aktif.push({ ...y, asama: "yeni", bitis: n + SURE.yeni });
+  const sira = { kalici: 0, sicak: 1, yeni: 2 };
+  L.aktif.sort((a, b) => sira[a.asama] - sira[b.asama]);
+  L.arsiv = L.arsiv.slice(-ARSIV);
+  return L;
+}
+
 // src/arac.mjs
 var [, , komut, ...arg] = process.argv;
 var oku = (f) => JSON.parse(readFileSync(f, "utf8"));
 var YARDIM = `Kullanım:
+  node statik.mjs hazirla sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
+                                                Farkları işle, denetle, gönderilecek belgeleri ve yeni hafıza listesini yaz
   node statik.mjs kontrol sahne.json            Denetle, çöz, çözüm yolunu yaz
   node statik.mjs karsilastir a.json b.json     Bağımsız iki modelin cevaplarını karşılaştır
   node statik.mjs belge sahne.json cikti.json [foto-adresi]   Uygulamanın veritabanı belgesini hazırla
   node statik.mjs gom sahne.json sablon.html cikti.html       Sahneyi tek dosyalık sayfaya göm`;
-function incele(f) {
-  const s = denetle(oku(f)), r = coz(s), sorun = [], not = [];
+function incele(f, ham = oku(f)) {
+  if (ham.base) throw Error("Bu bir fark dosyası. Önce hazirla komutunu çalıştır, sonra onun yazdığı tam-sahne.json dosyasını ver.");
+  const s = parcalariAc(denetle(ham)), r = coz(s), sorun = [], not = [];
   if (r.belirsiz.length) sorun.push(`Tek çözüm yok: ${r.belirsiz.join(", ")} belirlenemiyor. Fazla mesnet ya da eksik mafsal olabilir.`);
   if (!dogrula(s, r).ok) sorun.push("Bağımsız denge kontrolü tutmadı.");
   sorun.push(...r.uyari);
@@ -672,6 +818,103 @@ function olcek(s, c) {
   const k = c.comp ?? c.expr?.split(".")[1]?.trim() ?? "T", m = k === "M" || /^m[xyz]$/.test(k);
   return (KUV[s.units?.force ?? "N"] ?? 1) * (m ? BOY[s.units?.length ?? "m"] ?? 1 : 1);
 }
+function bul(f, uygun) {
+  const m = readFileSync(f, "utf8"), aday = [];
+  const dene = (x) => {
+    try {
+      aday.push(JSON.parse(x));
+    } catch {
+    }
+  };
+  dene(m);
+  if (!aday.length) {
+    for (const l of m.split("\n")) if (l.trim().startsWith("{")) dene(l);
+  }
+  if (!aday.length) dene(m.slice(m.indexOf("{"), m.lastIndexOf("}") + 1));
+  const gez = (x) => {
+    if (!x || typeof x !== "object") return null;
+    if (uygun(x)) return x;
+    if (typeof x.json === "string") {
+      const y = gez(JSON.parse(x.json));
+      if (y) return y;
+    }
+    for (const v of Object.values(x)) {
+      const y = gez(v);
+      if (y) return y;
+    }
+    return null;
+  };
+  for (const a of aday) {
+    const y = gez(a);
+    if (y) return y;
+  }
+  return null;
+}
+function gonder(taslakYolu, klasor, sec) {
+  const fark = oku(taslakYolu), havuz = /* @__PURE__ */ new Map(), kendi = dirname(fileURLToPath(import.meta.url));
+  mkdirSync(klasor, { recursive: true });
+  const al = (f) => {
+    const m = bul(f, (x) => x.bodies && x.connections || x.parca && x.ad);
+    if (m) havuz.set(m.parca ? "parca-" + m.ad : m.id, m);
+  };
+  for (const d of [join(kendi, "../ornekler"), join(kendi, "../../ornekler")]) if (existsSync(d)) {
+    for (const f of readdirSync(d)) if (f.endsWith(".json")) al(join(d, f));
+  }
+  for (const f of readdirSync(klasor)) if (/^model-.*\.json$/.test(f)) al(join(klasor, f));
+  sec.model.forEach(al);
+  let s = fark, aynen = [];
+  if (fark.base) {
+    const b = havuz.get(fark.base);
+    if (!b) throw Error(`"${fark.base}" modeli bulunamadı. Veritabanındaki model/${fark.base} belgesini dosyaya alıp --model ile ver.`);
+    if (!fark.id || fark.id === fark.base) throw Error('Yeni sahneye kendi "id" adını ver.');
+    if (!fark.title) throw Error('Yeni sahneye "title" yaz.');
+    s = birlestir(b, fark);
+    const deger = (p) => typeof p === "object" ? p.value : p, fp = fark.params ?? {};
+    aynen = [
+      ...Object.entries(s.params ?? {}).filter(([k]) => !(k in fp)).map(([k, p]) => `${p.label ?? k} = ${deger(p)} ${p.unit ?? ""}`.trim()),
+      ...Object.entries(s.points).filter(([k, p]) => !(k in (fark.points ?? {})) && p.some((x) => typeof x === "number" ? x !== 0 : /\d/.test(x))).map(([k, p]) => `${k} (${p.join("; ")})`),
+      ...(s.loads ?? []).filter((l) => !(fark.loads ?? []).some((q) => q.id === l.id)).map((l) => `${l.name ?? l.id}: ${JSON.stringify(l.force ?? l.moment ?? [l.w0, l.w1])}`),
+      ...s.connections.filter((c) => !(fark.connections ?? []).some((q) => q.id === c.id)).map((c) => `${c.name ?? c.id} [${c.type}]`)
+    ];
+  }
+  const pk = kullanilanParcalar(s);
+  for (const p of pk) if (!s.parts?.[p] && !parcalar_default[p]) {
+    const m = havuz.get("parca-" + p);
+    if (!m) throw Error(`"${p}" parçası bulunamadı. Tanımını "parts" içine yaz ya da model/parca-${p} belgesini --model ile ver.`);
+    s = { ...s, parts: { ...s.parts, [p]: m.parca } };
+  }
+  if (!/^[a-z0-9-]{1,60}$/.test(s.id ?? "")) throw Error('"id" kısa, küçük harfli ve ASCII olmalı: "vinc-kolu".');
+  const { r, sorun, not } = incele(null, s);
+  if (sorun.length) return console.log("SORUN VAR\n  " + [...sorun, ...not].join("\n  ")), process.exitCode = 1;
+  if (sec.foto) s = { ...s, image: sec.foto };
+  const yaz = (ad, x) => {
+    const f = join(klasor, ad);
+    writeFileSync(f, JSON.stringify(x));
+    return f;
+  }, is = [];
+  yaz("tam-sahne.json", s);
+  is.push(["sahneler/" + s.id, yaz("belge.json", { title: s.title ?? "Adsız soru", json: JSON.stringify(s) })]);
+  const yeni = [], { image, ...temiz } = s;
+  if (!fark.base) {
+    yeni.push({ id: s.id, ad: s.title ?? s.id, tur: "model", ozet: ozet(s) });
+    is.push(["model/" + s.id, yaz(`model-${s.id}.json`, { json: JSON.stringify(temiz) })]);
+  }
+  for (const [p, d] of Object.entries(fark.parts ?? {})) if (pk.includes(p)) {
+    yeni.push({ id: "parca-" + p, ad: p, tur: "parça", ozet: `${d.length} çizim öğesi` });
+    is.push(["model/parca-" + p, yaz(`model-parca-${p}.json`, { json: JSON.stringify({ ad: p, parca: d }) })]);
+  }
+  const L = ilerlet(sec.liste ? bul(sec.liste, (x) => Array.isArray(x.aktif)) : bosListe(), { id: s.id, kullanilan: [fark.base, ...pk.filter((p) => !fark.parts?.[p]).map((p) => "parca-" + p)].filter(Boolean), yeni });
+  is.push(["durum/kutuphane", yaz("liste.json", L)], ["durum/aktif", yaz("aktif.json", { id: s.id, rev: Date.now() })]);
+  console.log(`TAMAM: ${s.title}`);
+  for (const q of r.cevap) console.log(`  ${q.name} = ${sayi(q.value, 4)} ${q.unit ?? ""}`);
+  if (aynen.length) console.log(`
+ESKİ MODELDEN AYNEN GELENLER, yeni şekille karşılaştır:
+  ${aynen.join("\n  ")}`);
+  if (fark.base && JSON.stringify(havuz.get(fark.base).units ?? {}) !== JSON.stringify(s.units ?? {})) console.log("\nDİKKAT: birimler eski modelden farklı. Devralınan her yükü ve ölçüyü yeni birime çevir.");
+  if (not.length) console.log("\nNOTLAR\n  " + not.join("\n  "));
+  console.log("\nTEK ÇAĞRIDA, BU SIRAYLA YAZ (varsa belgenin sürümünü de ver)");
+  for (const [p, f] of is) console.log(`  ${p}  ←  ${f}`);
+}
 try {
   if (komut === "kontrol" && arg[0]) {
     const { s, r, sorun, not } = incele(arg[0]), b = s.units?.force ?? "N";
@@ -701,6 +944,14 @@ DİYAGRAM ${d.body}: |M| en büyük ${sayi(Math.abs(m.M), 3)}, x = ${sayi(m.x, 3
     if (not.length) console.log("\nNOTLAR\n  " + not.join("\n  "));
     console.log(sorun.length ? "\nSORUN VAR\n  " + sorun.join("\n  ") : "\nTAMAM: denge sağlanıyor ve çözüm tek. Bu, şeklin doğru okunduğunu kanıtlamaz.");
     process.exitCode = sorun.length ? 1 : 0;
+  } else if (komut === "hazirla" && arg[1]) {
+    const sec = { model: [], liste: null, foto: null };
+    for (let i = 2; i < arg.length; i += 2) {
+      const k = arg[i].replace(/^--/, "");
+      if (!(k in sec) || !arg[i + 1]) throw Error(`Anlaşılmayan seçenek: ${arg[i]}`);
+      k === "model" ? sec.model.push(arg[i + 1]) : sec[k] = arg[i + 1];
+    }
+    gonder(arg[0], arg[1], sec);
   } else if (komut === "karsilastir" && arg[1]) {
     const [a, b] = arg.slice(0, 2).map((f) => {
       try {

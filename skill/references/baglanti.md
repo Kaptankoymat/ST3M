@@ -10,26 +10,30 @@ Araç adları ortama göre değişir. Aşağıda yapılacak iş yazıyor; elinde
 
 Sayfa Claude masaüstü uygulamasında açıkken üstte "Uygulama olarak kur" düğmesi çıkar.
 
-## Sahneyi gönder
+## Tek okuma, tek yazma
 
-```bash
-node scripts/statik.mjs belge sahne.json belge.json
-```
+**Soru başında** `durum` koleksiyonunu bir kez listele. İki belge gelir:
 
-Bu komut `{"title": "...", "json": "<sahne metni>"}` biçiminde bir dosya üretir. Node yoksa aynı belgeyi kendin yaz; `json` alanı sahnenin **metin** hâlidir.
+- `durum/aktif`: açık olan sahne.
+- `durum/kutuphane`: model hafızası. `aktif` ve `arsiv` listelerindeki `ad` ve `ozet` alanlarına bak.
 
-Veritabanına iki belge yaz:
+İkisinin **sürüm numarasını** not et, yazarken gerekecek. Sonucu dosyaya al ve `--liste` ile ver: bütün `durum` listesi de olur, yalnız `kutuphane` belgesi de. Belge yoksa `--liste` yazma.
 
-| Belge yolu | İçerik |
-|---|---|
-| `sahneler/KIMLIK` | belge.json |
-| `durum/aktif` | `{"id": "KIMLIK", "rev": 1}` |
+Listeden bir model seçtiysen `model/KIMLIK` belgesini de dosyaya al ve `--model dosya` ile ver. Skill'le gelen altı model ve bu sohbette kurulan modeller için bu gerekmez, komut onları kendisi bulur.
 
-- `KIMLIK` kısa, küçük harfli ve ASCII olsun: `vinc-kolu`. Sahnenin `id` alanı da aynı olsun, çünkü öğrencinin baktığı yer bu adla kaydedilir.
-- Önce sahneyi, sonra `durum/aktif` belgesini yaz. Açık sayfa ikinciyi görünce sahneyi kendiliğinden açar.
-- `durum/aktif` zaten varsa oku, sürümünü kullanarak yaz. Aynı sahneyi düzeltip yeniden gönderiyorsan `rev` değerini artır.
+**Sonunda** `hazirla` komutunun yazdırdığı belgeleri aynı sırayla **tek çağrıda** yaz. `durum/aktif` ve `durum/kutuphane` zaten varsa sürümlerini de ver. Sürüm çakışırsa `durum`u yeniden listele, komutu yeni listeyle tekrar çalıştır ve yaz. Açık sayfa `durum/aktif` değişince sahneyi kendiliğinden gösterir.
 
-Fotoğrafı da göstermek istersen görseli sayfaya asset olarak yükle ve dönen `/_blob/...` adresini üçüncü bilgi olarak ver: `node scripts/statik.mjs belge sahne.json belge.json /_blob/...`. Yüklenemiyorsa fotoğrafsız devam et.
+Aynı sohbetteki sonraki soruda `is/liste.json` günceldir ve son yazmanın döndürdüğü sürümler geçerlidir; yeniden okuma.
+
+Fotoğrafı da göstermek istersen görseli sayfaya asset olarak yükle ve dönen adresi `--foto /_blob/...` ile ver. Yüklenemiyorsa fotoğrafsız devam et.
+
+Node yoksa hafızayı atla. `sahneler/KIMLIK` belgesini `{"title": "...", "json": "<sahnenin metin hâli>"}`, `durum/aktif` belgesini `{"id": "KIMLIK", "rev": <her seferinde farklı bir sayı>}` olarak kendin yaz.
+
+## Hafıza nasıl işler?
+
+Sayımı komut yapar, sen saymazsın. Yeni model 3 soru boyunca aktif kalır. Bu sürede kullanılırsa 10 soru daha kalır; o 10 soruda 2 kez daha kullanılırsa kalıcı olur. Süresi dolan silinmez, arşive iner ve oradan da kullanılabilir. `base` ile yazılan sahne eski modelin tekrarı sayılır, ayrı kayıt olmaz.
+
+Öğrenci bir modeli unutmanı isterse `durum/kutuphane` listesinden kaydı çıkar ve `model/KIMLIK` belgesini sil. Kalıcı olsun derse kaydın `asama` alanını `"kalici"` yap, `bitis` ve `tekrar` alanlarını sil.
 
 ## Öğrenci neye bakıyor?
 
@@ -38,7 +42,7 @@ Fotoğrafı da göstermek istersen görseli sayfaya asset olarak yükle ve döne
 ## Yayınlama aracı yoksa
 
 ```bash
-node scripts/statik.mjs gom sahne.json assets/statik-atolyesi.html Statik-Soru.html
+node scripts/statik.mjs gom is/tam-sahne.json assets/statik-atolyesi.html Statik-Soru.html
 ```
 
 Çıkan dosyayı gönder; tarayıcıda çevrimdışı açılır. Bu yolda canlı güncelleme yoktur.

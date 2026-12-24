@@ -1,18 +1,25 @@
 // Komut satırı: sahneyi denetler, çözer, iki modeli karşılaştırır ve yayına hazırlar.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { coz, denetle, dogrula, varsayilan, diyagram } from './motor.mjs'
 import * as O from './anlat.mjs'
+import { birlestir, parcalariAc, kullanilanParcalar, ozet, ilerlet, bosListe } from './hafiza.mjs'
+import HAZIR from './parcalar.mjs'
 
 const [, , komut, ...arg] = process.argv
 const oku = f => JSON.parse(readFileSync(f, 'utf8'))
 const YARDIM = `Kullanım:
+  node statik.mjs hazirla sahne.json klasor [--liste liste.json] [--model model.json]... [--foto adres]
+                                                Farkları işle, denetle, gönderilecek belgeleri ve yeni hafıza listesini yaz
   node statik.mjs kontrol sahne.json            Denetle, çöz, çözüm yolunu yaz
   node statik.mjs karsilastir a.json b.json     Bağımsız iki modelin cevaplarını karşılaştır
   node statik.mjs belge sahne.json cikti.json [foto-adresi]   Uygulamanın veritabanı belgesini hazırla
   node statik.mjs gom sahne.json sablon.html cikti.html       Sahneyi tek dosyalık sayfaya göm`
 
-function incele(f) {
-  const s = denetle(oku(f)), r = coz(s), sorun = [], not = []
+function incele(f, ham = oku(f)) {
+  if (ham.base) throw Error('Bu bir fark dosyası. Önce hazirla komutunu çalıştır, sonra onun yazdığı tam-sahne.json dosyasını ver.')
+  const s = parcalariAc(denetle(ham)), r = coz(s), sorun = [], not = []
   if (r.belirsiz.length) sorun.push(`Tek çözüm yok: ${r.belirsiz.join(', ')} belirlenemiyor. Fazla mesnet ya da eksik mafsal olabilir.`)
   if (!dogrula(s, r).ok) sorun.push('Bağımsız denge kontrolü tutmadı.')
   sorun.push(...r.uyari)
@@ -39,6 +46,56 @@ function olcek(s, c) {
   return (KUV[s.units?.force ?? 'N'] ?? 1) * (m ? BOY[s.units?.length ?? 'm'] ?? 1 : 1)
 }
 
+/** Veritabanından gelen dosyanın biçimi ortama göre değişebilir; içindeki aranan nesneyi bulur. */
+function bul(f, uygun) {
+  const m = readFileSync(f, 'utf8'), aday = []
+  const dene = x => { try { aday.push(JSON.parse(x)) } catch { /* bu parça JSON değil */ } }
+  dene(m); if (!aday.length) for (const l of m.split('\n')) if (l.trim().startsWith('{')) dene(l)
+  if (!aday.length) dene(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1))
+  const gez = x => { if (!x || typeof x !== 'object') return null; if (uygun(x)) return x; if (typeof x.json === 'string') { const y = gez(JSON.parse(x.json)); if (y) return y } for (const v of Object.values(x)) { const y = gez(v); if (y) return y } return null }
+  for (const a of aday) { const y = gez(a); if (y) return y }
+  return null
+}
+function gonder(taslakYolu, klasor, sec) {
+  const fark = oku(taslakYolu), havuz = new Map(), kendi = dirname(fileURLToPath(import.meta.url))
+  mkdirSync(klasor, { recursive: true })
+  const al = f => { const m = bul(f, x => x.bodies && x.connections || x.parca && x.ad); if (m) havuz.set(m.parca ? 'parca-' + m.ad : m.id, m) }
+  for (const d of [join(kendi, '../ornekler'), join(kendi, '../../ornekler')]) if (existsSync(d)) for (const f of readdirSync(d)) if (f.endsWith('.json')) al(join(d, f))
+  for (const f of readdirSync(klasor)) if (/^model-.*\.json$/.test(f)) al(join(klasor, f))
+  sec.model.forEach(al)
+  let s = fark, aynen = []
+  if (fark.base) {
+    const b = havuz.get(fark.base); if (!b) throw Error(`"${fark.base}" modeli bulunamadı. Veritabanındaki model/${fark.base} belgesini dosyaya alıp --model ile ver.`)
+    if (!fark.id || fark.id === fark.base) throw Error('Yeni sahneye kendi "id" adını ver.')
+    if (!fark.title) throw Error('Yeni sahneye "title" yaz.')
+    s = birlestir(b, fark)
+    const deger = p => typeof p === 'object' ? p.value : p, fp = fark.params ?? {}
+    aynen = [...Object.entries(s.params ?? {}).filter(([k]) => !(k in fp)).map(([k, p]) => `${p.label ?? k} = ${deger(p)} ${p.unit ?? ''}`.trim()),
+      ...Object.entries(s.points).filter(([k, p]) => !(k in (fark.points ?? {})) && p.some(x => typeof x === 'number' ? x !== 0 : /\d/.test(x))).map(([k, p]) => `${k} (${p.join('; ')})`),
+      ...(s.loads ?? []).filter(l => !(fark.loads ?? []).some(q => q.id === l.id)).map(l => `${l.name ?? l.id}: ${JSON.stringify(l.force ?? l.moment ?? [l.w0, l.w1])}`),
+      ...s.connections.filter(c => !(fark.connections ?? []).some(q => q.id === c.id)).map(c => `${c.name ?? c.id} [${c.type}]`)]
+  }
+  const pk = kullanilanParcalar(s)
+  for (const p of pk) if (!s.parts?.[p] && !HAZIR[p]) { const m = havuz.get('parca-' + p); if (!m) throw Error(`"${p}" parçası bulunamadı. Tanımını "parts" içine yaz ya da model/parca-${p} belgesini --model ile ver.`); s = { ...s, parts: { ...s.parts, [p]: m.parca } } }
+  if (!/^[a-z0-9-]{1,60}$/.test(s.id ?? '')) throw Error('"id" kısa, küçük harfli ve ASCII olmalı: "vinc-kolu".')
+  const { r, sorun, not } = incele(null, s)
+  if (sorun.length) return console.log('SORUN VAR\n  ' + [...sorun, ...not].join('\n  ')), process.exitCode = 1
+  if (sec.foto) s = { ...s, image: sec.foto }
+  const yaz = (ad, x) => { const f = join(klasor, ad); writeFileSync(f, JSON.stringify(x)); return f }, is = []
+  yaz('tam-sahne.json', s); is.push(['sahneler/' + s.id, yaz('belge.json', { title: s.title ?? 'Adsız soru', json: JSON.stringify(s) })])
+  // Hafıza: farkla yazılan sahne eski modelin tekrarıdır, ayrı kayıt olmaz
+  const yeni = [], { image, ...temiz } = s
+  if (!fark.base) { yeni.push({ id: s.id, ad: s.title ?? s.id, tur: 'model', ozet: ozet(s) }); is.push(['model/' + s.id, yaz(`model-${s.id}.json`, { json: JSON.stringify(temiz) })]) }
+  for (const [p, d] of Object.entries(fark.parts ?? {})) if (pk.includes(p)) { yeni.push({ id: 'parca-' + p, ad: p, tur: 'parça', ozet: `${d.length} çizim öğesi` }); is.push(['model/parca-' + p, yaz(`model-parca-${p}.json`, { json: JSON.stringify({ ad: p, parca: d }) })]) }
+  const L = ilerlet(sec.liste ? bul(sec.liste, x => Array.isArray(x.aktif)) : bosListe(), { id: s.id, kullanilan: [fark.base, ...pk.filter(p => !fark.parts?.[p]).map(p => 'parca-' + p)].filter(Boolean), yeni })
+  is.push(['durum/kutuphane', yaz('liste.json', L)], ['durum/aktif', yaz('aktif.json', { id: s.id, rev: Date.now() })])
+  console.log(`TAMAM: ${s.title}`); for (const q of r.cevap) console.log(`  ${q.name} = ${O.sayi(q.value, 4)} ${q.unit ?? ''}`)
+  if (aynen.length) console.log(`\nESKİ MODELDEN AYNEN GELENLER, yeni şekille karşılaştır:\n  ${aynen.join('\n  ')}`)
+  if (fark.base && JSON.stringify(havuz.get(fark.base).units ?? {}) !== JSON.stringify(s.units ?? {})) console.log('\nDİKKAT: birimler eski modelden farklı. Devralınan her yükü ve ölçüyü yeni birime çevir.')
+  if (not.length) console.log('\nNOTLAR\n  ' + not.join('\n  '))
+  console.log('\nTEK ÇAĞRIDA, BU SIRAYLA YAZ (varsa belgenin sürümünü de ver)'); for (const [p, f] of is) console.log(`  ${p}  ←  ${f}`)
+}
+
 try {
   if (komut === 'kontrol' && arg[0]) {
     const { s, r, sorun, not } = incele(arg[0]), b = s.units?.force ?? 'N'
@@ -52,6 +109,10 @@ try {
     if (not.length) console.log('\nNOTLAR\n  ' + not.join('\n  '))
     console.log(sorun.length ? '\nSORUN VAR\n  ' + sorun.join('\n  ') : '\nTAMAM: denge sağlanıyor ve çözüm tek. Bu, şeklin doğru okunduğunu kanıtlamaz.')
     process.exitCode = sorun.length ? 1 : 0
+  } else if (komut === 'hazirla' && arg[1]) {
+    const sec = { model: [], liste: null, foto: null }
+    for (let i = 2; i < arg.length; i += 2) { const k = arg[i].replace(/^--/, ''); if (!(k in sec) || !arg[i + 1]) throw Error(`Anlaşılmayan seçenek: ${arg[i]}`); k === 'model' ? sec.model.push(arg[i + 1]) : sec[k] = arg[i + 1] }
+    gonder(arg[0], arg[1], sec)
   } else if (komut === 'karsilastir' && arg[1]) {
     const [a, b] = arg.slice(0, 2).map(f => { try { const q = incele(f), k = q.sorun.filter(x => !q.r.uyari.includes(x)); for (const u of q.r.uyari) console.log(`  uyarı (${f}): ${u}`); return k.length ? { hata: k[0] } : Object.fromEntries(q.r.cevap.map(c => [c.name, c.value * olcek(q.s, c)])) } catch (e) { return { hata: e.message } } })
     let fark = false

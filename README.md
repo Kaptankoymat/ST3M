@@ -19,7 +19,16 @@ This project is created for engineering students who wants to learn the systems 
 
 ## Modeller nereden geliyor?
 
-Hazır model kütüphanesi yok. Claude her soruda şekle bakıp kısa bir sahne dosyası yazar: noktalar, cisimler, bağlantılar, yükler. Mafsal, çubuk, kablo, makara gibi yapı taşlarının nasıl çizileceğini ve hesaplanacağını uygulama bilir.
+Claude şekle bakıp kısa bir sahne dosyası yazar: noktalar, cisimler, bağlantılar, yükler. Mafsal, çubuk, kablo, makara gibi yapı taşlarının nasıl çizileceğini ve hesaplanacağını uygulama bilir.
+
+Kurulan model hatırlanır. Aynı düzenek yeniden gelirse Claude yalnız farkları yazar:
+
+1. Yeni model **3 soru** boyunca akılda kalır.
+2. Bu sürede kullanılırsa **10 soru** daha kalır.
+3. O 10 soruda 2 kez daha kullanılırsa **kalıcı** olur.
+4. Süresi dolan silinmez, arşive iner; gerekirse oradan geri gelir.
+
+Hafıza senin kendi sayfanda durur, başkası görmez. Sayımı kod yapar ([src/hafiza.mjs](src/hafiza.mjs)).
 
 ## Neye güvenebilirsin?
 
@@ -50,6 +59,7 @@ Tarayıcı testleri Python ve Playwright ister: `python3 tests/tarayici.py` ve `
 |---|---|
 | `src/motor.mjs` | Genel 2B/3B denge çözücüsü |
 | `src/anlat.mjs` | Etiketler, denklem terimleri ve çözüm yolu |
+| `src/hafiza.mjs`, `src/parcalar.mjs` | Model hafızası, farkla yazma, hazır parçalar |
 | `src/gorunum.mjs` | İki pencereli Three.js görünümü ve çekme |
 | `src/uygulama.mjs`, `src/sayfa.html` | Arayüz ve canlı bağlantı |
 | `ornekler/` | Örnek sahneler |

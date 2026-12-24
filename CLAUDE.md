@@ -6,5 +6,6 @@ Statik sorularını çekip oynanabilen 3B modele çeviren uygulama ve Claude ski
 - Her değişiklikten sonra `npm test`. Arayüz değiştiyse `python3 tests/tarayici.py` ve `python3 tests/baglanti.py`.
 - Sayıları her zaman kod hesaplar. Sahneye elle cevap yazılmaz.
 - Sahne dilini değiştirirsen `skill/references/sahne-dili.md` dosyasını da güncelle ve eski sahnelerin açılmasını koru.
+- Model hafızasının kuralı `src/hafiza.mjs` içindedir (3 soru, 10 soru, kalıcı, arşiv). Sayımı kod yapar, skill metnine bırakma.
 - Sahne metni dışarıdan gelir: ekrana yalnız `textContent` ile yaz.
 - Kitap ya da ders notu içeriği ekleme.

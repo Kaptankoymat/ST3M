@@ -3,6 +3,7 @@ import { degiskenler } from './ifade.mjs'
 import * as O from './anlat.mjs'
 import { gorunumKur, altYazi } from './gorunum.mjs'
 import { eskidenCevir } from './eski.mjs'
+import { parcalariAc } from './hafiza.mjs'
 import ORNEK from './ornekler.mjs'
 
 const $ = id => document.getElementById(id)
@@ -22,7 +23,7 @@ const kuvvet = () => s.units?.force ?? 'N', boy = () => s.units?.length ?? 'm'
 function hazirla(ham) {
   let q = typeof ham === 'string' ? JSON.parse(ham) : structuredClone(ham)
   if (['spring', 'pair', 'chain', 'beam', 'network'].includes(q.type) && !q.bodies) q = eskidenCevir(q, ORNEK)
-  denetle(q)
+  denetle(q); q = parcalariAc(q)
   q.title = String(q.title ?? 'Adsız soru').slice(0, 80)
   q.id = String(q.id ?? q.title).toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 60)
   const c = coz(q)

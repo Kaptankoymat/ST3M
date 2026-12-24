@@ -2,7 +2,7 @@
 
 Sahne tek bir JSON nesnesidir. Sayı beklenen her yere sayı ya da ifade yazılabilir: `"L*cos(a)"`. İfadelerde `+ - * / ^`, parantez, `sin cos tan asin acos atan atan2 sqrt abs min max pi` ve `g` (9,81) kullanılır. **Açılar derecedir.**
 
-İçindekiler: [Eksenler](#eksenler-ve-birimler) · [Noktalar ve cisimler](#noktalar-ve-cisimler) · [Bağlantılar](#bağlantılar-bilinmeyenler) · [Yükler](#yükler-bilinenler) · [Sorulanlar](#sorulanlar) · [Sürgüler](#sürgüler-ve-aranan-geometri) · [Serbest cisim ve metin](#serbest-cisim-ve-metin) · [Çizim](#çizim) · [Kalıplar](#sık-kalıplar) · [Örnek](#küçük-örnek)
+İçindekiler: [Eksenler](#eksenler-ve-birimler) · [Noktalar ve cisimler](#noktalar-ve-cisimler) · [Bağlantılar](#bağlantılar-bilinmeyenler) · [Yükler](#yükler-bilinenler) · [Sorulanlar](#sorulanlar) · [Sürgüler](#sürgüler-ve-aranan-geometri) · [Serbest cisim ve metin](#serbest-cisim-ve-metin) · [Çizim](#çizim) · [Eski modelden başlamak](#eski-modelden-başlamak) · [Kalıplar](#sık-kalıplar) · [Örnek](#küçük-örnek)
 
 ## Eksenler ve birimler
 
@@ -103,13 +103,26 @@ Cismin `shape` listesi onunla birlikte hareket eder; `scenery` listesi sabit çe
 | `{"disk": "M"}` | makara ya da tekerlek, `r`, `w` kalınlık, `axis` |
 | `{"plate": ["A", "B", "C", "D"]}` | düz levha, `w` kalınlık |
 
-`c` renk: `steel navy light orange teal wood red blue green concrete white black yellow` ya da `"#rrggbb"`. `shape` yazılmazsa cisim noktalarını birleştiren çubuklarla çizilir. Mesnetler, kablolar, `link` çubukları ve kuvvet okları kendiliğinden çizilir; onları `shape` olarak tekrar çizme.
+| `{"part": "motor", "at": "G"}` | hazır parça: `motor kasa kova lamba` (`at` noktasından asılı), `insan` (ayakları `at` noktasında). `scale`, `flip: true` |
+
+Kendi parçanı da tanımlayabilirsin: `"parts": {"varil": [{"cyl": [[0, 0], [0, -0.5]], "r": 0.2}]}`. Koordinatlar bağlantı noktasına göredir ve düz sayıdır. Kullanınca adıyla hafızaya girer.
+
+`c` renk: `steel navy light orange teal wood red blue green concrete white black yellow` ya da `"#rrggbb"`. `shape` yazılmazsa cisim noktalarını birleştiren çubuklarla çizilir. Mesnetler, kablolar, `link` çubukları ve kuvvet okları kendiliğinden çizilir; onları `shape` olarak tekrar çizme. Mesnedin küçük tabanı çizilir ama arkasındaki duvar ya da zemin çizilmez; istersen ekle: `"scenery": [{"box": [-0.25, 1.5], "size": [0.2, 4, 0.8]}]`.
 
 - 2B sahnede de `shape` koordinatına üçüncü bir sayı yazabilirsin: `[1, 2, 0.15]` parçayı öne alır. Birbirine bağlanmadan geçen çubukları böyle ayır.
-- `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Uzunluğu kod yazar; `offset` ekran ölçeğindedir, 0,5 ile 1,5 arası iyi durur. 3B'de sahne eksenlerinde üç bileşen yaz: `[0, 0, -0.8]`.
+- `dims`: `[{"from": "A", "to": "B", "offset": [0, -1]}]`. Uzunluğu kod yazar; `offset` ekran ölçeğindedir, 0,5 ile 1,5 arası iyi durur; `[0, -1]` ölçüyü nesnenin altına, `[1, 0]` sağına koyar. 3B'de sahne eksenlerinde üç bileşen yaz: `[0, 0, -0.8]`.
 - `angles`: `[{"at": "A", "from": [-1, 0], "to": "C"}]`. `from` ve `to`: yön ya da nokta.
 - 3B sahne +x ve +z tarafından, hafif sağdan görünür; öğrenci döndürebilir.
 - `labels`: gösterilecek nokta adları; boş liste hiçbirini göstermez.
+
+## Eski modelden başlamak
+
+`"base": "KIMLIK"` yazınca o model alınır, senin yazdıkların üstüne işlenir. `id` ve `title` yeni olmalı.
+
+- `points, bodies, params, units`: yalnız yazdığın anahtarlar değişir, `null` siler. Parametreye düz sayı yazmak değerini değiştirir, sürgü aralığı kendiliğinden genişler.
+- `connections, loads`: `id` ile, `ask`: `name` ile eşleşir. Yazdığın alanlar değişir; `{"id": "Q", "sil": true}` siler; yeni `id` ekler.
+- `shape, dims, angles, fbd, diagrams`: yazarsan tamamı değişir, yazmazsan aynen kalır.
+- `given, assumptions, question` eski sorudan taşınmaz, yenisini yaz.
 
 ## Sık kalıplar
 
@@ -120,6 +133,8 @@ Cismin `shape` listesi onunla birlikte hareket eder; `scenery` listesi sabit çe
 - **Hareketli makara:** makara `particle` ya da `rigid`; aynı `rope` onu iki kez yukarı çeker.
 - **İnsan ve sepet:** ikisi ayrı cisim, aralarında `roller` (temas).
 - **Bir noktadaki iç kuvvetler (N, V, M):** cismi o noktada ikiye böl, `fixed` ile bağla. Diyagram için bölmeye gerek yok.
+- **Yalnız paralel çubuklarla asılı kol** yana kayabilir; yatay yük yoksa sorun değildir, denge çözülür.
+- **Bir yere göre ölçülen nokta:** sayıyı toplama, noktaya bağla: `"0.5+x"` yerine `"B.x+x"` yazılamaz (noktalar birbirini görmez), o yüzden ortak uzunluğu `params` içine sabit olarak koy: `"LB+x"`.
 - **Aranan yük** ("dengeleyen kütleyi bul"): `force` bağlantısı yap, kütleyi `ask` içinde `"expr": "L.F/g"` ile iste.
 - **Pürüzsüz duvar:** `roller`, `normal` duvardan dışarı.
 - **3B menteşe ya da yatak çiftleri:** yalnız sorunun izin verdiği tepkileri koy, yoksa sistem belirsiz olur.
