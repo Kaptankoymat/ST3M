@@ -33,3 +33,11 @@ test('A shifted point takes its drawing along', () => {
   const q = D.applyShifts(s, [D.makeShift(s, {}, s.dims[0], .8)], {}), h = q.bodies.k.shape, r = solveScene(q)
   near(D.dimLength(q, {}, q.dims[0]), .8); near(h[0].size[1], .8); near(r.P.C[1] - r.P.A[1], .8); near(Math.abs(r.scope['A.mx']), 8)
 })
+
+test('An angle measured to a force follows the force when it is turned by hand', () => {
+  const s = JSON.parse(readFileSync(new URL('./scenes/hook.json', import.meta.url))), vals = { a: 20, b: 35 }
+  const [up, down] = D.followForces(s, vals, { F1: [100, 100, 0] })
+  assert.ok(Math.abs(D.angleValue(s, vals, up) - 45) < 1e-9)
+  assert.ok(Math.abs(D.angleValue(s, vals, down) - 35) < 1e-9)
+  assert.equal(D.followForces(s, vals, {}), s.angles)
+})

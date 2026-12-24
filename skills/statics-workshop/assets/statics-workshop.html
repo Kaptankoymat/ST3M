@@ -40,7 +40,7 @@ section{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#right{b
 .foot{border-top:1px solid var(--line);max-height:34vh;overflow-y:auto;padding:12px 16px}#forces-box{border-left:1px solid var(--line)}
 #info{display:grid;gap:12px}#info img{max-width:100%;max-height:300px;border:1px solid var(--line);border-radius:8px;background:#fff}#info ul{padding-left:20px;font-size:15px}summary{cursor:pointer;font-weight:600}details[open]{display:grid;gap:8px}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 24px}.slider{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px}.sliders{align-items:start}.slider .value{justify-self:end;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.slider .manual{font-weight:400;color:var(--soft)}.slider input{grid-column:1/-1;width:100%;height:28px;margin:0}input[type=range]{accent-color:var(--hot)}
-#forces{list-style:none;display:grid;gap:2px}#forces li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:6px 10px 6px 26px;border-radius:7px;position:relative}#forces li::before{content:"";position:absolute;left:8px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--r)}#forces b{font-weight:600}#forces span{font-variant-numeric:tabular-nums}#forces li>span{text-align:right}#forces small{grid-column:1/-1;font-size:14px;color:var(--soft)}#forces .lit{background:var(--fill)}
+#forces{list-style:none;display:grid;gap:2px}#forces li{display:grid;grid-template-columns:fit-content(60%) minmax(0,1fr);gap:0 14px;padding:6px 10px 6px 26px;border-radius:7px;position:relative}#forces li::before{content:"";position:absolute;left:8px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--r)}#forces b{font-weight:600}#forces span{font-variant-numeric:tabular-nums}#forces li>span{text-align:right}#forces small{grid-column:1/-1;font-size:14px;color:var(--soft)}#forces .lit{background:var(--fill)}
 .load{--r:#e2541b}.reaction{--r:#7a4fd0}.tension{--r:#1f6fe0}.compression{--r:#d1264f}
 #plot{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 16px 8px}#plot svg{display:block;max-width:100%}#plot text{font-size:13px;font-weight:500;fill:var(--ink)}#plot p{font-size:14px;color:var(--soft)}#plot input{width:100%;margin:2px 0 0;display:block}.dV{fill:#7a4fd055;stroke:#7a4fd0}.dM{fill:#e2541b4d;stroke:#e2541b}.dN{fill:#1f6fe04d;stroke:#1f6fe0}.zero{stroke:var(--soft)}.cutline{stroke:var(--ink);stroke-width:2}
 .primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.small{font-size:14px;color:var(--soft)}
@@ -4170,6 +4170,7 @@ three/build/three.module.js:
       } else {
         need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`);
         point(l.at, w);
+        need([void 0, true, false].includes(l.cable) || ["number", "string"].includes(typeof l.cable), `${w}: "cable" must be true or a length.`);
       }
     }
     for (const q of s2.ask ?? []) need(q.expr !== void 0 || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`);
@@ -4646,7 +4647,7 @@ three/build/three.module.js:
       if (!mats.has(k2)) mats.set(k2, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...flat ? { depthTest: false } : { roughness: 0.62, metalness: 0.08 } }));
       return mats.get(k2);
     };
-    let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0;
+    let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0;
     const m3 = (a) => V(a[axisOrder[0]], a[axisOrder[1]], a[axisOrder[2]]);
     const fromView = (v) => {
       const o = [];
@@ -4822,6 +4823,24 @@ three/build/three.module.js:
         drawSupport(b, n, c.type === "cable" || c.spring ? "ring" : "pin");
       }
     }
+    const ropeReach = /* @__PURE__ */ new Map();
+    function drawLoadCable(id, body, length, p, n) {
+      world.updateMatrixWorld(true);
+      ray.set(p.clone().applyMatrix4(world.matrixWorld), n);
+      const hits = ray.intersectObjects(world.children, true).filter((x) => x.object.userData.b === body).map((x) => x.distance).filter((x, i, a) => !i || x - a[i - 1] > 1e-3);
+      const loop = hits.length > 1 && hits.length % 2 === 0 && hits[0] > 0.05 && hits[1] - hits[0] < 1.2, start = loop ? hits[1] + 0.05 : 0;
+      const end = Math.max(ropeReach.get(id) ?? 0, start + 0.3, ropeReach.has(id) ? 0 : (loop ? hits[1] : 0) + ropeLength(length) * k);
+      ropeReach.set(id, end);
+      const at = (d) => p.clone().addScaledVector(n, d), side = Math.abs(n.z) < 0.9 ? V(0, 0, 1) : V(0, 1, 0);
+      if (loop) {
+        const o = mesh(world, new T.TorusGeometry((hits[1] - hits[0]) / 2 + 0.05, 0.045, 10, 32), COLORS.wood, at((hits[0] + hits[1]) / 2));
+        o.quaternion.setFromUnitVectors(V(0, 0, 1), n.clone().cross(side).normalize());
+      }
+      addRod(world, at(start), at(end), 0.045, COLORS.wood);
+      addRod(world, at(start + 0.08), at(Math.min(start + 0.34, end)), 0.075, COLORS.light);
+      return end;
+    }
+    const ropeLength = (x) => x === true ? 0.4 * bodyExtent : num(x);
     function drawConnection(c, rk) {
       if (c.type === "link" || c.type === "cable") return drawMember(c, rk);
       if (c.type === "rope") {
@@ -4880,6 +4899,12 @@ three/build/three.module.js:
       for (const b of Object.keys(S.bodies)) o.push(...contactsOf(b));
       for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p));
       if (S.draft) o.push(...Object.values(R.P));
+      const z = boundsOf(o.length ? o : [[0, 0, 0]]).z;
+      bodyExtent = Math.max(z.x, z.y, z.z, 1e-9);
+      for (const l of S.loads ?? []) if (l.cable && l.force) {
+        const f = l.force.map(num), L = Math.hypot(...f), p = pt(l.at), n = [0, 1, 2].map((i) => (f[i] ?? 0) / (L || 1)), ahead = Math.max(0, ...shapePoints([l.body]).map((q) => n.reduce((a, x, i) => a + x * ((q[i] ?? 0) - (p[i] ?? 0)), 0)));
+        if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + Math.min(ahead, 0.5 * bodyExtent) + 0.1 * bodyExtent)));
+      }
       return o;
     }
     const boundsOf = (ps) => {
@@ -4890,6 +4915,7 @@ three/build/three.module.js:
     function frame(s2, r2, iso, keepView) {
       S = s2;
       R = r2;
+      ropeReach.clear();
       axisOrder = s2.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s2.up ?? "z"] : [0, 1, 2];
       const A = boundsOf(allPoints()), extent = (z2) => Math.max(z2.x / 6.4, z2.y / 3.9, z2.z / 5, 1e-9);
       let horizontal = false;
@@ -5024,8 +5050,9 @@ three/build/three.module.js:
       if (s2.draft) for (const p of Object.values(r2.P)) addBall(world, pos(p), 0.06, ARROW.neutral);
       const on2 = V(0, 0, s2.dim === 2 ? 0.3 : 0);
       for (const o of d.arrows ?? []) {
-        const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), p = pos(d.iso ? flat2(o.p) : o.p).add(on2), e = arrow(p, f, L, ARROW[o.kind], o.into);
-        const n = f.clone().normalize(), out = o.into ? n.clone().negate() : n;
+        const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable.body, o.cable.length, root, n) : 0;
+        const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on2), e = arrow(p, f, L, ARROW[o.kind], o.into);
+        const out = o.into ? n.clone().negate() : n;
         const h2 = o.into ? e : e.clone().addScaledVector(n, 0.2);
         const isFlat = Math.abs(n.x) >= Math.abs(n.y);
         const tagEl = o.aside ? tag(p.clone().addScaledVector(out, L * 0.85), o.title, "force", 3, isFlat ? 0 : 44, isFlat ? -17 : 0, ARROW[o.kind], o.key) : tag(o.grab ? h2.clone().addScaledVector(out, 0.15) : e, o.title, "force", 3, 0, 0, ARROW[o.kind], o.key, out);
@@ -5033,7 +5060,7 @@ three/build/three.module.js:
         if (o.grab) {
           addBall(world, h2, 0.15, ARROW.load, true);
           addBall(world, h2.clone().add(V(0, 0, 0.1)), 0.07, 16777215, true);
-          handles.push({ what: "tip", id: o.key, o: p, e: h2, dir: n, into: o.into });
+          handles.push({ what: "tip", id: o.key, o: o.cable ? root : p, e: h2, dir: n, into: o.into, skip });
         }
         if (o.slide) {
           addBall(world, p, 0.1, ARROW.load, true);
@@ -5089,7 +5116,13 @@ three/build/three.module.js:
         const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, 0.16)), P = (i2) => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i2)).multiplyScalar(0.75).add(kk);
         for (let i2 = 0; i2 < 14; i2++) addRod(world, P(i2 / 14), P((i2 + 1) / 14), 0.015, ARROW.neutral, "cyl", true);
         addRod(world, kk, kk.clone().add(a), 0.01, ARROW.neutral, "cyl", true);
-        const tagEl = tag(P(0.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "°", "dim", 1);
+        let place2 = P(0.5).sub(kk).multiplyScalar(1.5);
+        if (d.iso && s2.dim === 2 && t < 0.7) {
+          const busy = directionsFrom(at, d).map((v) => Math.atan2(v[1], v[0])), gap = (x2) => Math.min(Math.PI, ...busy.map((y2) => Math.abs(Math.atan2(Math.sin(x2 - y2), Math.cos(x2 - y2))))), A = Math.atan2(a.y, a.x), turn = Math.sign(a.x * b.y - a.y * b.x) * 0.42;
+          const x = [A - turn, A + turn / 0.42 * (t + 0.42)].reduce((x2, y2) => gap(y2) > gap(x2) + 0.05 ? y2 : x2);
+          if (gap(x) > 0.4) place2 = V(Math.cos(x), Math.sin(x), 0).multiplyScalar(1.05);
+        }
+        const tagEl = tag(place2.add(kk), (t * 180 / Math.PI).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "°", "dim", 1);
         if (d.editable?.ang.has(i)) makeEditable(tagEl, "angle", i);
       }
       if (d.cut) {
@@ -5143,7 +5176,10 @@ three/build/three.module.js:
       if (!S) return;
       ren.render(scene, cam);
       if (handlers2.freeBody) S.dim === 3 ? drawAxes() : host.querySelector(".axes")?.remove();
-      const w = host.clientWidth, h2 = host.clientHeight, put = [], slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
+      const w = host.clientWidth, h2 = host.clientHeight, put = handles.map((q) => {
+        const [X, Y] = toScreen(q.e);
+        return { X, Y, a: 8, b: 8 };
+      }), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]];
       for (const l of [...labels].sort((a, b) => b.on - a.on)) {
         const q = l.p.clone().project(cam);
         let x = (1 + q.x) * w / 2 + l.dx, y2 = (1 - q.y) * h2 / 2 + l.dy;
@@ -5229,10 +5265,10 @@ three/build/three.module.js:
         v = q.sub(t.o);
       } else {
         const d = t.into ? t.dir.clone().negate() : t.dir;
-        v = d.clone().multiplyScalar(alongLine(r2, t.o, d));
+        v = d.clone().multiplyScalar(t.skip ? Math.max(0.01, alongLine(r2, t.o, d)) : alongLine(r2, t.o, d));
       }
       if (t.into) v.negate();
-      const L = v.length() - (t.into ? 0 : 0.2);
+      const L = v.length() - (t.into ? 0 : 0.2) - t.skip;
       handlers2.pull?.("tip", t.id, fromView(v.normalize()), Math.max(0, Math.min(MAX_ARROW, L) - MIN_ARROW));
     }
     let frameId = 0;
@@ -5535,6 +5571,24 @@ three/build/three.module.js:
     const y2 = where(s2, vals2), at = y2(o.at), direction = (x) => typeof x === "string" ? sub(y2(x), at) : y2(x), a = direction(o.from), b = direction(o.to);
     return Math.acos(Math.max(-1, Math.min(1, dot(a, b) / len(a) / len(b)))) * 180 / Math.PI;
   }
+  function followForces(s2, vals2, forces) {
+    if (!s2.angles?.length || !Object.keys(forces).length) return s2.angles;
+    const sc = { g: G, ...vals2 }, y2 = where(s2, vals2), dir = (l) => {
+      const F = point3(l.force, sc), L = len(F);
+      return L > 1e-12 ? mul(F, 1 / L) : null;
+    };
+    const pulled = (s2.loads ?? []).map((l, i) => ({ l, F: forces[l.id ?? "load" + (i + 1)] })).filter((q) => q.F && q.l.force && len(q.F) > 1e-12);
+    const arm = (x, at) => {
+      if (typeof x === "string") return x;
+      const d = point3(x, sc), q = pulled.find(({ l }) => {
+        const u = dir(l);
+        return u && len(sub(y2(l.at), y2(at))) < 1e-9 && dot(u, d) > (1 - 1e-9) * len(d);
+      });
+      return q ? q.F : x;
+    };
+    const owned = (x) => Array.isArray(x) && x.some((e) => variables(e).length);
+    return s2.angles.map((a) => ({ ...a, from: owned(a.from) ? arm(a.from, a.at) : a.from, to: owned(a.to) ? arm(a.to, a.at) : a.to }));
+  }
   function driverOf(s2, vals2, f) {
     const f0 = f(vals2), moves = (k) => {
       const h2 = 1e-4 * Math.max(1, Math.abs(vals2[k]));
@@ -5666,7 +5720,7 @@ three/build/three.module.js:
   var loadId = (l, i) => l.id ?? "load" + (i + 1);
   function recompute() {
     const v = { ...r?.vals, ...vals }, k = applyShifts(s, edits.shifts, v);
-    const q = { ...k, points: { ...k.points, ...edits.points }, loads: (k.loads ?? []).map((l, i) => {
+    const q = { ...k, points: { ...k.points, ...edits.points }, angles: followForces(k, v, edits.forces), loads: (k.loads ?? []).map((l, i) => {
       const id = loadId(l, i);
       return edits.forces[id] ? { ...l, force: edits.forces[id] } : id in edits.mom ? { ...l, moment: edits.mom[id] } : id in edits.ratio ? { ...l, w0: `(${l.w0})*(${edits.ratio[id]})`, w1: `(${l.w1})*(${edits.ratio[id]})` } : l;
     }) };
@@ -5869,12 +5923,12 @@ three/build/three.module.js:
         mom.push({ p: e.t.r ?? centerOf(e.t.body), ax: e.t.M, sign: Math.sign(v2), title: `${title2} ${formatNumber(Math.abs(v2))} ${momentUnit()}`, key, grab: !!e.known, kind: e.known || e.con.type === "moment" ? "load" : "reaction" });
         continue;
       }
-      const v = e.known ? 1 : e.value, m = Math.abs(v) * len(e.t.F);
+      const v = e.known ? 1 : e.value, m = Math.abs(v) * len(e.t.F), hangs = !!(e.load?.hang || e.load?.cable);
       if (m < 1e-7 / forceScale && !e.known) continue;
       const direction = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : lastDir[key] ?? [0, -1, 0];
-      const into = e.known ? !(e.load.hang || par) : isLine(e.con) ? v < 0 : !(par && !isSystem);
-      const same = e.known && (e.load.hang || par) ? false : into;
-      out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title2} ${formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === "force" ? "load" : isLine(e.con) ? v < 0 ? "compression" : "tension" : "reaction", grab: e.known, hanging: !!e.load?.hang, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !e.load.hang ? slidePath(s.loads[i]) : null });
+      const into = e.known ? !(hangs || par) : isLine(e.con) ? v < 0 : !(par && !isSystem);
+      const same = e.known && (hangs || par) ? false : into;
+      out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title2} ${formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === "force" ? "load" : isLine(e.con) ? v < 0 ? "compression" : "tension" : "reaction", grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null });
     }
     const drawn = [bodies].flat().flatMap((b) => skeleton(cs, r, b).lines).concat(s.connections.filter((c) => ["link", "cable"].includes(c.type) && (isSystem || bodies.includes(c.a) && bodies.includes(c.b))).map((c) => [c.from, c.to].map((p) => typeof p === "string" ? r.P[p] : [0, 1, 2].map((i) => evaluate(p[i] ?? 0, r.scope)))));
     for (const o of out) if (o.grab && !o.hanging) {
@@ -6009,8 +6063,8 @@ three/build/three.module.js:
       releaseBound(id);
     } };
     if (what === "dim" || what === "angle") {
-      const ang = what === "angle", o = cs[ang ? "angles" : "dims"][id], f = (v) => ang ? angleValue(cs, v, o) : dimLength(cs, v, o);
-      return { title: ang ? "Angle" : "Dimension", unit: ang ? "°" : lengthUnit(), value: f(r.vals), write: (v) => {
+      const ang = what === "angle", now = cs[ang ? "angles" : "dims"][id], o = ang ? { ...now, from: s.angles[id].from, to: s.angles[id].to } : now, f = (v) => ang ? angleValue(cs, v, o) : dimLength(cs, v, o);
+      return { title: ang ? "Angle" : "Dimension", unit: ang ? "°" : lengthUnit(), value: ang ? angleValue(cs, r.vals, now) : f(r.vals), write: (v) => {
         if (v <= 0 || ang && v >= 180) throw Error(ang ? "Type an angle between 0 and 180." : "Type a dimension greater than zero.");
         const k = driverOf(s, r.vals, f);
         if (k) {

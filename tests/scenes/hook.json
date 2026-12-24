@@ -1,0 +1,185 @@
+{
+ "v": 1,
+ "id": "eyebolt",
+ "title": "Hook with two ropes",
+ "dim": 2,
+ "units": {
+  "force": "N",
+  "length": "cm"
+ },
+ "given": [
+  "F1 = 300 N, 20° from the y axis",
+  "F2 = 200 N, 35° below the x axis"
+ ],
+ "assumptions": [
+  "The ring centre is 8 cm from the wall"
+ ],
+ "params": {
+  "a": {
+   "label": "Angle of F1 from y",
+   "unit": "°",
+   "value": 20,
+   "min": 0,
+   "max": 80,
+   "step": 1
+  },
+  "b": {
+   "label": "Angle of F2 below x",
+   "unit": "°",
+   "value": 35,
+   "min": 0,
+   "max": 80,
+   "step": 1
+  }
+ },
+ "points": {
+  "A": [
+   -8,
+   0
+  ],
+  "O": [
+   0,
+   0
+  ]
+ },
+ "bodies": {
+  "hook": {
+   "type": "rigid",
+   "label": "Hook",
+   "line": [
+    [
+     "A",
+     "O"
+    ]
+   ],
+   "shape": [
+    {
+     "tube": [
+      "A",
+      [
+       -5.5,
+       0
+      ],
+      [
+       -3.6,
+       -0.6
+      ],
+      [
+       -2.1,
+       -2.1
+      ],
+      [
+       0,
+       -3
+      ],
+      [
+       2.1,
+       -2.1
+      ],
+      [
+       3,
+       0
+      ],
+      [
+       2.1,
+       2.1
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       -2.3,
+       1.9
+      ]
+     ],
+     "r": 0.6,
+     "c": "steel"
+    }
+   ]
+  }
+ },
+ "connections": [
+  {
+   "id": "A",
+   "type": "fixed",
+   "at": "A",
+   "a": "hook",
+   "name": "Wall A",
+   "side": [
+    1,
+    0
+   ]
+  }
+ ],
+ "loads": [
+  {
+   "id": "F1",
+   "name": "Upper rope",
+   "label": "F_1",
+   "body": "hook",
+   "at": "O",
+   "force": [
+    "300*sin(a)",
+    "300*cos(a)"
+   ],
+   "cable": true
+  },
+  {
+   "id": "F2",
+   "name": "Lower rope",
+   "label": "F_2",
+   "body": "hook",
+   "at": "O",
+   "force": [
+    "200*cos(b)",
+    "-200*sin(b)"
+   ],
+   "cable": true
+  }
+ ],
+ "angles": [
+  {
+   "at": "O",
+   "from": [
+    0,
+    1
+   ],
+   "to": [
+    "sin(a)",
+    "cos(a)"
+   ]
+  },
+  {
+   "at": "O",
+   "from": [
+    1,
+    0
+   ],
+   "to": [
+    "cos(b)",
+    "-sin(b)"
+   ]
+  }
+ ],
+ "ask": [
+  {
+   "name": "Resultant",
+   "expr": "sqrt(A.fx^2+A.fy^2)",
+   "unit": "N"
+  }
+ ],
+ "scenery": [
+  {
+   "box": [
+    -8.6,
+    0
+   ],
+   "size": [
+    0.8,
+    9,
+    5
+   ]
+  }
+ ]
+}

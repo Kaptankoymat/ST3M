@@ -191,6 +191,7 @@ function validate(s) {
     } else {
       need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`);
       point(l.at, w);
+      need([void 0, true, false].includes(l.cable) || ["number", "string"].includes(typeof l.cable), `${w}: "cable" must be true or a length.`);
     }
   }
   for (const q of s.ask ?? []) need(q.expr !== void 0 || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`);
@@ -795,6 +796,7 @@ function inspect(f, raw = readJson(f)) {
   problems.push(...r.warnings);
   if (!s.ask?.length) problems.push('"ask" is empty: add the quantities the problem asks for.');
   if (!s.given?.length) not.push('"given" is missing: the student cannot compare the data you read with the figure.');
+  for (const l of s.loads ?? []) if (l.force && !l.cable && /cable|rope|cord|chain|wire/i.test(l.name ?? "")) not.push(`"${l.name}" sounds like a rope but none is drawn. If the figure shows one, add "cable": true to the load.`);
   const usedNames = /* @__PURE__ */ new Set();
   const walk = (x) => {
     if (typeof x === "string") usedNames.add(x);
@@ -1008,7 +1010,7 @@ DIAGRAM ${d.body}: largest |M| ${formatNumber(Math.abs(m.M), 3)}, x = ${formatNu
   } else if (command === "embed" && arg[2]) {
     const { s, problems } = inspect(arg[0]);
     if (problems.length) throw Error(problems.join("\n"));
-    const t = readFileSync(arg[1], "utf8"), k = /(<script type="application\/json" id="gomulu">)null(<\/script>)/;
+    const t = readFileSync(arg[1], "utf8"), k = /(<script type="application\/json" id="embedded">)null(<\/script>)/;
     if (!k.test(t)) throw Error("The template has no place for a scene.");
     writeFileSync(arg[2], t.replace(k, (_, a, b) => a + JSON.stringify(s).replace(/</g, "\\u003c") + b));
     console.log("Written:", arg[2]);

@@ -57,6 +57,7 @@ Extra fields: `name` (what the student sees: "Pin C"), `label` (force symbol: "F
 - A distributed load has intensity `w0` at `from` and `w1` at `to`, linear in between. Split a parabolic load into parts or write its resultant.
 - In 3D `moment` is a vector: `[0, 200, 0]`. A clockwise 2D moment is negative.
 - `hang: true`: the arrow is drawn leaving the point. Use it for hanging weights.
+- `cable: true`: the known force pulls through a rope, cable or chain. The left pane draws the rope and puts the arrow at its end; it turns with the force. If the point lies in the opening of a ring or hook, the rope loops around the material. The free body still shows only the arrow. For a rope of a certain length write a number: `"cable": 2`. A rope of **unknown** tension is a `cable` connection instead.
 - The student grabs point and distributed loads by the tip. If the point of a load is used in no connection and no `shape`, it can also slide along the part; so give a load on a beam its own point.
 
 ## Asked quantities
@@ -139,6 +140,7 @@ With `"base": "ID"` that model is taken and what you write is applied on top of 
 - **An arm hanging only from parallel links** can sway; without a horizontal load this is not a problem and equilibrium is solved.
 - **A point measured from another point:** points cannot see each other (`"B.x+x"` does not work), so put the shared length into `params` as a constant: `"LB+x"`.
 - **Unknown load** ("find the balancing mass"): use a `force` connection and ask for the mass with `"expr": "L.F/g"` in `ask`.
+- **Hook, eyebolt or bracket pulled by known forces** ("find the resultant"): the object is a `rigid` held by a `fixed` support at the wall, the ropes are loads with `cable: true`. Ask for the resultant from the reaction: `"expr": "sqrt(A.fx^2+A.fy^2)"`. If the figure gives no distance to the wall, assume one and write in `assumptions` that only the wall moment depends on it.
 - **Smooth wall:** `roller` with `normal` pointing out of the wall.
 - **Pairs of 3D hinges or bearings:** write only the reactions the problem allows, otherwise the system becomes indeterminate.
 

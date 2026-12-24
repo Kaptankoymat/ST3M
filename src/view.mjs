@@ -36,7 +36,7 @@ export function createView(host, handlers = {}) {
     if (!mats.has(k)) mats.set(k, new (flat ? T.MeshBasicMaterial : T.MeshStandardMaterial)({ color: c, side: T.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o === 1, ...(flat ? { depthTest: false } : { roughness: .62, metalness: .08 }) }))
     return mats.get(k)
   }
-  let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0
+  let S, R, ctr = V(), k = 1, axisOrder = [0, 1, 2], labels = [], handles = [], fade = 1, floorY = 0, bodyExtent = 1, viewWidth = 6, viewHeight = 4, owner = null, order = 1, flash = false, sideRoom = 0
 
   const m3 = a => V(a[axisOrder[0]], a[axisOrder[1]], a[axisOrder[2]])
   const fromView = v => { const o = []; [v.x, v.y, v.z].forEach((x, i) => { o[axisOrder[i]] = x }); return o }
@@ -127,6 +127,21 @@ export function createView(host, handlers = {}) {
       drawSupport(b, n, c.type === 'cable' || c.spring ? 'ring' : 'pin')
     }
   }
+  /** A rope or cable that carries a known load. If the point lies in the opening of a ring or hook, the rope loops around the material.
+   *  Returns the distance from the point to the end of the rope, where the force arrow starts. */
+  const ropeReach = new Map()
+  function drawLoadCable(id, body, length, p, n) {
+    world.updateMatrixWorld(true); ray.set(p.clone().applyMatrix4(world.matrixWorld), n)
+    const hits = ray.intersectObjects(world.children, true).filter(x => x.object.userData.b === body).map(x => x.distance).filter((x, i, a) => !i || x - a[i - 1] > 1e-3)
+    const loop = hits.length > 1 && hits.length % 2 === 0 && hits[0] > .05 && hits[1] - hits[0] < 1.2, start = loop ? hits[1] + .05 : 0
+    // The end stays at the same distance while the force is turned, even where the hook is open
+    const end = Math.max(ropeReach.get(id) ?? 0, start + .3, ropeReach.has(id) ? 0 : (loop ? hits[1] : 0) + ropeLength(length) * k); ropeReach.set(id, end)
+    const at = d => p.clone().addScaledVector(n, d), side = Math.abs(n.z) < .9 ? V(0, 0, 1) : V(0, 1, 0)
+    if (loop) { const o = mesh(world, new T.TorusGeometry((hits[1] - hits[0]) / 2 + .05, .045, 10, 32), COLORS.wood, at((hits[0] + hits[1]) / 2)); o.quaternion.setFromUnitVectors(V(0, 0, 1), n.clone().cross(side).normalize()) }
+    addRod(world, at(start), at(end), .045, COLORS.wood); addRod(world, at(start + .08), at(Math.min(start + .34, end)), .075, COLORS.light)
+    return end
+  }
+  const ropeLength = x => x === true ? .4 * bodyExtent : num(x)
   function drawConnection(c, rk) {
     if (c.type === 'link' || c.type === 'cable') return drawMember(c, rk)
     if (c.type === 'rope') { const seg = c.route ? c.route.map(p => pos(pt(p))) : null; if (seg) for (let i = 1; i < seg.length; i++) addRod(world, seg[i - 1], seg[i], .026, rk ?? COLORS.navy); else for (const p of c.pulls) if ('toward' in p) addRod(world, pos(pt(p.at)), pos(pt(p.toward)), .026, rk ?? COLORS.navy); return }
@@ -154,10 +169,15 @@ export function createView(host, handlers = {}) {
 
   // --- Framing: the scale is set once on opening and stays fixed while dragging
   function shapePoints(bs) { const o = []; for (const b of bs) for (const q of bodyOf(S, b).shape ?? []) { for (const key of ['bar', 'tube', 'cyl', 'plate', 'cone']) for (const p of q[key] ?? []) o.push(pt(p)); for (const key of ['ball', 'disk']) if (q[key]) o.push(pt(q[key])); if (q.box) { const c = pt(q.box), z = q.size.map(num); o.push(c.map((x, i) => x - (z[i] ?? 0) / 2), c.map((x, i) => x + (z[i] ?? 0) / 2)) } } return o }
-  function allPoints() { const o = shapePoints(Object.keys(S.bodies)); for (const b of Object.keys(S.bodies)) o.push(...contactsOf(b)); for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p)); if (S.draft) o.push(...Object.values(R.P)); return o }
+  function allPoints() { const o = shapePoints(Object.keys(S.bodies)); for (const b of Object.keys(S.bodies)) o.push(...contactsOf(b)); for (const c of S.connections) for (const p of [c.from, c.to, c.at]) if (p) o.push(pt(p)); if (S.draft) o.push(...Object.values(R.P))
+    const z = boundsOf(o.length ? o : [[0, 0, 0]]).z; bodyExtent = Math.max(z.x, z.y, z.z, 1e-9)
+    // Leave room for ropes that carry a load; they may start on the far side of a ring
+    for (const l of S.loads ?? []) if (l.cable && l.force) { const f = l.force.map(num), L = Math.hypot(...f), p = pt(l.at), n = [0, 1, 2].map(i => (f[i] ?? 0) / (L || 1)), ahead = Math.max(0, ...shapePoints([l.body]).map(q => n.reduce((a, x, i) => a + x * ((q[i] ?? 0) - (p[i] ?? 0)), 0)))
+      if (L > 1e-12) o.push(n.map((x, i) => (p[i] ?? 0) + x * (ropeLength(l.cable) + Math.min(ahead, .5 * bodyExtent) + .1 * bodyExtent))) }
+    return o }
   const boundsOf = ps => { const b = new T.Box3(); ps.forEach(p => b.expandByPoint(m3(p))); return { c: b.getCenter(V()), z: b.getSize(V()) } }
   function frame(s, r, iso, keepView) {
-    S = s; R = r; axisOrder = s.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s.up ?? 'z'] : [0, 1, 2]
+    S = s; R = r; ropeReach.clear(); axisOrder = s.dim === 3 ? { x: [2, 0, 1], y: [0, 1, 2], z: [1, 2, 0] }[s.up ?? 'z'] : [0, 1, 2]
     const A = boundsOf(allPoints()), extent = z => Math.max(z.x / 6.4, z.y / 3.9, z.z / 5, 1e-9)
     let horizontal = false; ctr = A.c; k = 1 / extent(A.z); let z = A.z.clone().multiplyScalar(k)
     // If a small part is selected, move closer; the direction stays the same
@@ -236,13 +256,14 @@ export function createView(host, handlers = {}) {
     if (s.draft) for (const p of Object.values(r.P)) addBall(world, pos(p), .06, ARROW.neutral)
     const on = V(0, 0, s.dim === 2 ? .3 : 0)
     for (const o of d.arrows ?? []) {
-      const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), p = pos(d.iso ? flat2(o.p) : o.p).add(on), e = arrow(p, f, L, ARROW[o.kind], o.into)
-      const n = f.clone().normalize(), out = o.into ? n.clone().negate() : n
+      const L = Math.min(MAX_ARROW, MIN_ARROW + o.reach), f = m3(o.F), n = f.clone().normalize(), root = pos(d.iso ? flat2(o.p) : o.p), skip = o.cable ? drawLoadCable(o.key, o.cable.body, o.cable.length, root, n) : 0
+      const p = o.cable ? root.clone().addScaledVector(n, skip) : root.add(on), e = arrow(p, f, L, ARROW[o.kind], o.into)
+      const out = o.into ? n.clone().negate() : n
       const h = o.into ? e : e.clone().addScaledVector(n, .2)
       // The name of an arrow that overlaps the line goes next to it
       const isFlat = Math.abs(n.x) >= Math.abs(n.y)
       const tagEl = o.aside ? tag(p.clone().addScaledVector(out, L * .85), o.title, 'force', 3, isFlat ? 0 : 44, isFlat ? -17 : 0, ARROW[o.kind], o.key) : tag(o.grab ? h.clone().addScaledVector(out, .15) : e, o.title, 'force', 3, 0, 0, ARROW[o.kind], o.key, out); if (o.grab) makeEditable(tagEl, 'load', o.key)
-      if (o.grab) { addBall(world, h, .15, ARROW.load, true); addBall(world, h.clone().add(V(0, 0, .1)), .07, 0xffffff, true); handles.push({ what: 'tip', id: o.key, o: p, e: h, dir: n, into: o.into }) }
+      if (o.grab) { addBall(world, h, .15, ARROW.load, true); addBall(world, h.clone().add(V(0, 0, .1)), .07, 0xffffff, true); handles.push({ what: 'tip', id: o.key, o: o.cable ? root : p, e: h, dir: n, into: o.into, skip }) }
       if (o.slide) { addBall(world, p, .1, ARROW.load, true); handles.push({ what: 'point', id: o.slide.title, e: p, seg: o.slide.seg.map(q => q.map(x => pos(x).add(on))) }) }
     }
     for (const q of d.spreadLoads ?? []) {
@@ -277,7 +298,13 @@ export function createView(host, handlers = {}) {
       const q = new T.Quaternion().setFromUnitVectors(a, b), kk = pos(at).add(V(0, 0, .16)), P = i => a.clone().applyQuaternion(new T.Quaternion().slerp(q, i)).multiplyScalar(.75).add(kk)
       for (let i = 0; i < 14; i++) addRod(world, P(i / 14), P((i + 1) / 14), .015, ARROW.neutral, 'cyl', true)
       addRod(world, kk, kk.clone().add(a), .01, ARROW.neutral, 'cyl', true)
-      const tagEl = tag(P(.5).sub(kk).multiplyScalar(1.5).add(kk), (t * 180 / Math.PI).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '°', 'dim', 1); if (d.editable?.ang.has(i)) makeEditable(tagEl, 'angle', i)
+      // In a narrow angle the number would cover the arrow; it moves to the free side of one arm
+      let place = P(.5).sub(kk).multiplyScalar(1.5)
+      if (d.iso && s.dim === 2 && t < .7) {
+        const busy = directionsFrom(at, d).map(v => Math.atan2(v[1], v[0])), gap = x => Math.min(Math.PI, ...busy.map(y => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y))))), A = Math.atan2(a.y, a.x), turn = Math.sign(a.x * b.y - a.y * b.x) * .42
+        const x = [A - turn, A + turn / .42 * (t + .42)].reduce((x, y) => gap(y) > gap(x) + .05 ? y : x); if (gap(x) > .4) place = V(Math.cos(x), Math.sin(x), 0).multiplyScalar(1.05)
+      }
+      const tagEl = tag(place.add(kk), (t * 180 / Math.PI).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '°', 'dim', 1); if (d.editable?.ang.has(i)) makeEditable(tagEl, 'angle', i)
     }
     if (d.cut) { const m = mesh(world, geo.box, ARROW.tension, pos(d.cut.p), true); m.material = mat(ARROW.tension, .28, true); m.scale.set(.03, 1.5, 1); m.quaternion.setFromUnitVectors(V(1, 0, 0), m3(d.cut.u).normalize()) }
     render()
@@ -300,7 +327,7 @@ export function createView(host, handlers = {}) {
     if (!S) return
     ren.render(scene, cam)
     if (handlers.freeBody) S.dim === 3 ? drawAxes() : host.querySelector('.axes')?.remove()
-    const w = host.clientWidth, h = host.clientHeight, put = [], slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
+    const w = host.clientWidth, h = host.clientHeight, put = handles.map(q => { const [X, Y] = toScreen(q.e); return { X, Y, a: 8, b: 8 } }), slots = [[0, 0], [0, -22], [0, 22], [26, 0], [-26, 0], [28, -20], [-28, -20], [28, 20], [-28, 20], [0, -42], [0, 42], [52, 0], [-52, 0]]
     for (const l of [...labels].sort((a, b) => b.on - a.on)) {
       const q = l.p.clone().project(cam); let x = (1 + q.x) * w / 2 + l.dx, y = (1 - q.y) * h / 2 + l.dy
       if (l.pinned) { l.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; continue }
@@ -336,9 +363,9 @@ export function createView(host, handlers = {}) {
     }
     if (t.what === 'spread') return handlers.pull?.('spread', t.id, alongLine(r, t.o, t.dir))
     let v
-    if (S.dim === 2) { const q = r.intersectPlane(new T.Plane(V(0, 0, 1), -t.o.z), V()); if (!q) return; v = q.sub(t.o) } else { const d = t.into ? t.dir.clone().negate() : t.dir; v = d.clone().multiplyScalar(alongLine(r, t.o, d)) }
+    if (S.dim === 2) { const q = r.intersectPlane(new T.Plane(V(0, 0, 1), -t.o.z), V()); if (!q) return; v = q.sub(t.o) } else { const d = t.into ? t.dir.clone().negate() : t.dir; v = d.clone().multiplyScalar(t.skip ? Math.max(.01, alongLine(r, t.o, d)) : alongLine(r, t.o, d)) }
     if (t.into) v.negate()
-    const L = v.length() - (t.into ? 0 : .2); handlers.pull?.('tip', t.id, fromView(v.normalize()), Math.max(0, Math.min(MAX_ARROW, L) - MIN_ARROW))
+    const L = v.length() - (t.into ? 0 : .2) - t.skip; handlers.pull?.('tip', t.id, fromView(v.normalize()), Math.max(0, Math.min(MAX_ARROW, L) - MIN_ARROW))
   }
   let frameId = 0
   host.addEventListener('pointerdown', e => {

@@ -55,7 +55,7 @@ export function validate(s) {
     body(l.body, w, false)
     if ('w0' in l || 'w1' in l) { need('w0' in l && 'w1' in l && Array.isArray(l.dir), `${w}: a distributed load needs w0, w1 and dir.`); point(l.from, w); point(l.to, w) }
     else if ('moment' in l) { if (l.at !== undefined) point(l.at, w) }
-    else { need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`); point(l.at, w) }
+    else { need(Array.isArray(l.force), `${w}: needs "force", "moment" or distributed load fields.`); point(l.at, w); need([undefined, true, false].includes(l.cable) || ['number', 'string'].includes(typeof l.cable), `${w}: "cable" must be true or a length.`) }
   }
   for (const q of s.ask ?? []) need(q.expr !== undefined || ids.has(q.of), `Asked quantity "${q.name}" does not refer to a connection.`)
   for (const [k, g] of Object.entries(s.groups ?? {})) { need(Array.isArray(g.bodies) && g.bodies.length, `${k} group has no "bodies".`); g.bodies.forEach(b => body(b, `${k} group`, false)); need(!Object.hasOwn(s.bodies, k), `${k} is both a body and a group name.`) }

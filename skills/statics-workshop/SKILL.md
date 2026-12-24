@@ -24,7 +24,9 @@ Extract every dimension, angle, load direction and support type; zoom into small
 - **Separate bodies:** which pin connects which two parts?
 - **Too many supports:** treating a leaning contact as a pin, or a two-force member as a rigid body, makes the system indeterminate.
 
-If the drawing contradicts the written dimensions, the written ones count. If the student changed a number and the dimensions now contradict each other, pick the most natural reading, build the model and say in your message what you kept fixed. If something that changes the result cannot be read, ask one short question; if you can assume a reasonable value, build with it and say so clearly. Friction, centroids, moments of inertia and pure vector addition are out of scope; explain those in the chat.
+If the drawing contradicts the written dimensions, the written ones count. If the student changed a number and the dimensions now contradict each other, pick the most natural reading, build the model and say in your message what you kept fixed. If something that changes the result cannot be read, ask one short question; if you can assume a reasonable value, build with it and say so clearly. Friction, centroids and moments of inertia are out of scope; explain those in the chat.
+
+**A problem that only asks for a resultant is modelled too.** The forces act on an object that something holds: a hook, an eyebolt, a bracket, a post. Model that object with its support and ask for the resultant; the reaction is its exact opposite. If only arrows on a point are drawn, make the point a `particle` held by a `pin`. When the student called this skill, build a model instead of explaining why not.
 
 ## 2. Open the page, check the memory
 
@@ -83,7 +85,7 @@ The student sees the parts land one by one. So do not write the scene to a file 
 What to write:
 
 - physics: `points, bodies, connections, loads, ask`
-- looks: a few `shape` items that make the object recognizable, `dims` for the main dimensions of the figure. Motor, crate, bucket, lamp and person are ready-made parts. If you draw another object that may come up again, define it under `parts` so that it is remembered too.
+- looks: draw everything the figure shows carrying a force. A rope, cable or chain with a known force is a load with `"cable": true`; without it the student sees only an arrow. Add a few `shape` items that make the object recognizable, `dims` for the main dimensions of the figure. Motor, crate, bucket, lamp and person are ready-made parts. If you draw another object that may come up again, define it under `parts` so that it is remembered too.
 - `name`: give every connection and load a name the student recognizes ("Bearing A"). These names appear in the list while the model is being built.
 - `given`: the data you read, three to six short items. This is where the student catches a misreading.
 - `fbd`: the main arms and bodies first. Leave pulleys out, they come later in the list anyway.

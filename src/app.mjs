@@ -42,7 +42,7 @@ const loadId = (l, i) => l.id ?? 'load' + (i + 1)
 /** What the student drags or types is applied to a copy; the original scene stays intact. */
 function recompute() {
   const v = { ...r?.vals, ...vals }, k = D.applyShifts(s, edits.shifts, v)
-  const q = { ...k, points: { ...k.points, ...edits.points }, loads: (k.loads ?? []).map((l, i) => { const id = loadId(l, i); return edits.forces[id] ? { ...l, force: edits.forces[id] } : id in edits.mom ? { ...l, moment: edits.mom[id] } : id in edits.ratio ? { ...l, w0: `(${l.w0})*(${edits.ratio[id]})`, w1: `(${l.w1})*(${edits.ratio[id]})` } : l }) }
+  const q = { ...k, points: { ...k.points, ...edits.points }, angles: D.followForces(k, v, edits.forces), loads: (k.loads ?? []).map((l, i) => { const id = loadId(l, i); return edits.forces[id] ? { ...l, force: edits.forces[id] } : id in edits.mom ? { ...l, moment: edits.mom[id] } : id in edits.ratio ? { ...l, w0: `(${l.w0})*(${edits.ratio[id]})`, w1: `(${l.w1})*(${edits.ratio[id]})` } : l }) }
   const c = solveScene(q, vals)
   cs = q; r = c; stuck = false; warnings = c.warnings[0] ? 'No longer in equilibrium. ' + c.warnings[0] : null
 }
@@ -151,12 +151,12 @@ function arrows(bodies, isSystem) {
       const v = e.known ? len(e.t.M) : e.value * len(e.t.M); if (Math.abs(v) < 1e-9) continue
       mom.push({ p: e.t.r ?? centerOf(e.t.body), ax: e.t.M, sign: Math.sign(v), title: `${title} ${O.formatNumber(Math.abs(v))} ${momentUnit()}`, key, grab: !!e.known, kind: e.known || e.con.type === 'moment' ? 'load' : 'reaction' }); continue
     }
-    const v = e.known ? 1 : e.value, m = Math.abs(v) * len(e.t.F)
+    const v = e.known ? 1 : e.value, m = Math.abs(v) * len(e.t.F), hangs = !!(e.load?.hang || e.load?.cable)
     if (m < 1e-7 / forceScale && !e.known) continue
     const direction = m > 1e-12 ? mul(e.t.F, Math.sign(v)) : lastDir[key] ?? [0, -1, 0]
-    const into = e.known ? !(e.load.hang || par) : isLine(e.con) ? v < 0 : !(par && !isSystem)
-    const same = e.known && (e.load.hang || par) ? false : into
-    out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title} ${O.formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === 'force' ? 'load' : isLine(e.con) ? (v < 0 ? 'compression' : 'tension') : 'reaction', grab: e.known, hanging: !!e.load?.hang, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !e.load.hang ? slidePath(s.loads[i]) : null })
+    const into = e.known ? !(hangs || par) : isLine(e.con) ? v < 0 : !(par && !isSystem)
+    const same = e.known && (hangs || par) ? false : into
+    out.push({ p: e.t.r, F: direction, reach: m * forceScale, title: `${title} ${O.formatNumber(m)} ${forceUnit()}`, key, into: same, kind: e.known || e.con.type === 'force' ? 'load' : isLine(e.con) ? (v < 0 ? 'compression' : 'tension') : 'reaction', grab: e.known, hanging: hangs, cable: isSystem && e.known && e.load.cable ? { body: e.t.body, length: e.load.cable } : null, pinForce: !e.known && /^f[xyz]$/.test(e.comp), slide: e.known && !hangs ? slidePath(s.loads[i]) : null })
   }
   // A load arrow comes from the side where it does not cover a member. It does not switch sides while being dragged.
   const drawn = [bodies].flat().flatMap(b => skeleton(cs, r, b).lines).concat(s.connections.filter(c => ['link', 'cable'].includes(c.type) && (isSystem || bodies.includes(c.a) && bodies.includes(c.b))).map(c => [c.from, c.to].map(p => typeof p === 'string' ? r.P[p] : [0, 1, 2].map(i => evaluate(p[i] ?? 0, r.scope)))))
@@ -249,8 +249,8 @@ function releaseBound(k) {
 function target({ what, id }) {
   if (what === 'param') return { title: s.params[id].label ?? id, unit: s.params[id].unit ?? '', value: vals[id], write: v => { vals[id] = v; releaseBound(id) } }
   if (what === 'dim' || what === 'angle') {
-    const ang = what === 'angle', o = cs[ang ? 'angles' : 'dims'][id], f = v => ang ? D.angleValue(cs, v, o) : D.dimLength(cs, v, o)
-    return { title: ang ? 'Angle' : 'Dimension', unit: ang ? '°' : lengthUnit(), value: f(r.vals), write: v => {
+    const ang = what === 'angle', now = cs[ang ? 'angles' : 'dims'][id], o = ang ? { ...now, from: s.angles[id].from, to: s.angles[id].to } : now, f = v => ang ? D.angleValue(cs, v, o) : D.dimLength(cs, v, o)
+    return { title: ang ? 'Angle' : 'Dimension', unit: ang ? '°' : lengthUnit(), value: ang ? D.angleValue(cs, r.vals, now) : f(r.vals), write: v => {
       if (v <= 0 || ang && v >= 180) throw Error(ang ? 'Type an angle between 0 and 180.' : 'Type a dimension greater than zero.')
       const k = D.driverOf(s, r.vals, f)
       if (k) { vals[k] = D.findParam(r.vals, k, f, v); return releaseBound(k) }

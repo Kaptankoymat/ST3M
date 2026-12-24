@@ -1,5 +1,5 @@
 """Real browser, real mouse: python3 tests/browser.py [screenshot-folder]"""
-import asyncio, math, os, sys
+import asyncio, math, os, subprocess, sys, tempfile
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
@@ -64,6 +64,15 @@ async def main():
         await drag('system', 'tip', 'F', 190, 38); assert 'slack' in ((await state())['warnings'] or ''), await state(); await shot('mast-slack'); await g.click('#reset'); assert not (await state())['warnings']
         await g.mouse.move(k['x'] + 40, k['y'] + 60); await g.mouse.down(); await g.mouse.move(k['x'] + 160, k['y'] + 90, steps=4); await g.mouse.up(); await shot('mast-rotated')
         await g.set_viewport_size({'width': 390, 'height': 844}); await g.select_option('#picker', 'workshop-crane'); await shot('phone'); assert await g.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        # A scene embedded in a file: ropes carry the loads, the angle follows the force that is turned by hand
+        await g.set_viewport_size({'width': 1366, 'height': 820}); page = os.path.join(tempfile.mkdtemp(), 'hook.html')
+        subprocess.run(['node', ROOT + '/dist/statics.mjs', 'embed', ROOT + '/tests/scenes/hook.json', ROOT + '/dist/statics-workshop.html', page], check=True, capture_output=True)
+        await g.goto('file://' + page, wait_until='domcontentloaded'); assert await g.inner_text('#heading') == 'Hook with two ropes' and await g.locator('#system .label.dim', has_text='20°').count(); await shot('hook')
+        async def tip(pane, id_): return next(x['xy'] for x in await g.evaluate(f'__st3m.{pane}.listHandles()') if x['id'] == id_)
+        before = await tip('sysView', 'F1'); await drag('system', 'tip', 'F1', 70, 60); d = await state(); after = await tip('sysView', 'F1'); await shot('hook-drag')
+        assert abs(after[0] - before[0] - 70) < 15 and abs(after[1] - before[1] - 60) < 15, (before, after)
+        assert not await g.locator('#system .label.dim', has_text='20°').count() and await g.locator('#system .label.dim', has_text='°').count() == 2
+        await g.locator('#system .label.dim.edit').first.click(); await g.fill('#editor-value', '20'); await g.keyboard.press('Enter'); await g.wait_for_timeout(40); assert near((await state())['vals']['a'], 20) and await g.locator('#system .label.dim', has_text='20°').count()
         assert not errors, errors
         await b.close(); print('Browser test passed')
 asyncio.run(main())

@@ -26,6 +26,16 @@ export function angleValue(s, vals, o) {
   const y = where(s, vals), at = y(o.at), direction = x => typeof x === 'string' ? sub(y(x), at) : y(x), a = direction(o.from), b = direction(o.to)
   return Math.acos(Math.max(-1, Math.min(1, dot(a, b) / len(a) / len(b)))) * 180 / Math.PI
 }
+/** An angle measured to the direction of a force follows that force when the student turns it. */
+export function followForces(s, vals, forces) {
+  if (!s.angles?.length || !Object.keys(forces).length) return s.angles
+  const sc = { g: G, ...vals }, y = where(s, vals), dir = l => { const F = point3(l.force, sc), L = len(F); return L > 1e-12 ? mul(F, 1 / L) : null }
+  const pulled = (s.loads ?? []).map((l, i) => ({ l, F: forces[l.id ?? 'load' + (i + 1)] })).filter(q => q.F && q.l.force && len(q.F) > 1e-12)
+  const arm = (x, at) => { if (typeof x === 'string') return x; const d = point3(x, sc), q = pulled.find(({ l }) => { const u = dir(l); return u && len(sub(y(l.at), y(at))) < 1e-9 && dot(u, d) > (1 - 1e-9) * len(d) }); return q ? q.F : x }
+  // Only the arm written with a parameter belongs to the force; the other one is the reference axis
+  const owned = x => Array.isArray(x) && x.some(e => variables(e).length)
+  return s.angles.map(a => ({ ...a, from: owned(a.from) ? arm(a.from, a.at) : a.from, to: owned(a.to) ? arm(a.to, a.at) : a.to }))
+}
 /** The parameter that drives this quantity. If there are several, only one with exactly the same value counts. null: none, false: it comes out of the solution. */
 export function driverOf(s, vals, f) {
   const f0 = f(vals), moves = k => { const h = 1e-4 * Math.max(1, Math.abs(vals[k])); try { return Math.abs(f({ ...vals, [k]: vals[k] + h }) - f0) > 1e-9 } catch { return false } }
